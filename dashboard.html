@@ -7,6 +7,21 @@
 <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
 <script>if (location.hash.length > 1) location.replace('meeting.html' + location.hash);</script>
+
+<!-- Google tag (container GTM-T536GM7L, given by Google Ads "Install manually").
+     Placed AFTER the redirect above and loaded only when the address has no #room-code, so a room code is never sent to Google. -->
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  if (location.hash.length <= 1) {
+    var gtmScript = document.createElement('script');
+    gtmScript.async = true;
+    gtmScript.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-T536GM7L';
+    document.head.appendChild(gtmScript);
+    gtag('js', new Date());
+  }
+</script>
+<!-- End Google tag -->
 <style>
 :root{--bg:#0f1217;--panel:#171c24;--line:#262d38;--txt:#e8ecf2;--mut:#8b96a8;--acc:#2d8cff;--red:#ef4444;--grn:#22c55e;--amb:#f59e0b}
 *{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
