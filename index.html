@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
-<!-- Google Tag Manager -->
+<!-- Google Tag Manager: container 1 (existing). Keep this block FIRST: it pushes gtm.start to the shared dataLayer. -->
 <script>
 (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});
 var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;
@@ -12,6 +12,15 @@ j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefo
 (window,document,'script','dataLayer','GTM-WQSC5F8Z');
 </script>
 <!-- End Google Tag Manager -->
+
+<!-- Google tag: container 2 (GTM-T536GM7L, given by Google Ads "Install manually"). Placed after container 1 so it shares the same dataLayer. -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T536GM7L"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<!-- End Google tag -->
 
 <!-- Primary SEO -->
 <title>Pro Meet – Online Video Meetings with Whiteboard &amp; Notes</title>
@@ -490,7 +499,7 @@ details p{color:var(--mut);margin-top:10px;max-width:68ch}
           <ul class="ticks">
             <li>Audio and video travel directly between browsers, encrypted in transit by WebRTC. Pro Meet does not record or store them.</li>
             <li>Private notes and drawings stay in your browser until you choose to save or share them.</li>
-            <li>No ads and no tracking cookies.</li>
+            <li>No ads appear inside meetings. This website uses Google analytics and advertising tags that may set cookies; see the Privacy Policy.</li>
           </ul>
         </div>
         <div class="panel">
