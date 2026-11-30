@@ -635,7 +635,7 @@ for (let i = 0; i < 24; i++) {                                   // decorative m
  * Each browser gets a random device id (stored in localStorage). No personal data is sent unless you add a sign-in token.
  * The user agent (ua) and the webdriver flag (wd) are sent so the server can ignore bots (isBot_ in Code.gs v11). */
 (function () {
-  const GAS = 'https://script.google.com/macros/s/AKfycby0hjFgBYjBGwMrEQoePceOv7JbRq5DzQHe6CPiSaU2Xi28l40HbtYzk6QJF5qrjaS59w/exec';
+  const GAS = 'https://script.google.com/macros/s/AKfycbxdjwCthf4aXf0MCeXn62MTEuiMhwOiNJX5QFfJ0oh5PMcNgvQoTPEoHSKG3tABxthYHg/exec';
   let id = '';
   try { id = localStorage.getItem('pm_dev') || ''; } catch (e) {}
   if (!id) {
@@ -811,7 +811,7 @@ $('authForm').addEventListener('submit', async e => {
       if (pw !== $('aPass2').value) throw { m: 'Passwords do not match.' };
       say('Checking username…');
       const uf = await post('usernameFree', { username: user });
-      if (!uf.ok) throw { m: (uf.error === 'unauthorized' || uf.error === 'bad action') ? 'Sign-up is not active yet: deploy the new Code.gs as a New version.' : 'Could not check the username (' + (uf.error || 'server error') + ').' };
+      if (!uf.ok) throw { m: 'Could not check the username. Server said: "' + (uf.error || 'no answer') + '" (script ' + GAS.split('/')[5].slice(0, 14) + '…)' };
       if (!uf.free) throw { m: uf.reason === 'format' ? 'Username must be 3-20 letters, numbers or underscore, and cannot be a reserved word like admin.' : 'That username is already taken.' };
       const c = await createUserWithEmailAndPassword(auth, email, pw);
       await updateProfile(c.user, { displayName: name });
