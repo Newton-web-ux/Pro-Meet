@@ -317,7 +317,26 @@ details p{color:var(--mut);margin-top:10px;max-width:68ch}
 }
 @media(max-width:560px){.more{grid-template-columns:1fr}.cta{padding:30px}.join{flex-wrap:wrap}.hrow{grid-template-columns:80px 1fr 38px}.hrow .chip{display:none}.help-row{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.mk-t,.meter-bars i{animation:none}.t1{border-color:var(--grn)}.meter-bars i{height:var(--h)}html{scroll-behavior:auto}}
+/* Sign-in gate (full-screen until the visitor signs in with Google) */
+#gate{display:none}
+html.gating #gate{display:flex}
+html.gating body{overflow:hidden}
+#gate{position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));background:var(--bg,#0f1217);color:var(--txt,#e8ecf2);text-align:center;overflow:auto}
+#gate .gbox{width:min(420px,100%);background:var(--panel,#171c24);border:1px solid var(--line,#262d38);border-radius:20px;padding:34px 28px;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+#gate svg.gl{width:56px;height:56px;margin-bottom:14px}
+#gate h1{font-size:1.6rem;letter-spacing:-.02em;line-height:1.2;margin-bottom:8px}
+#gate p{color:var(--mut,#8b96a8);font-size:15px;margin-bottom:18px}
+#gate .btn{width:100%;justify-content:center;font-size:16px}
+#gate .gerr{color:var(--red,#ef4444);font-size:13px;min-height:18px;margin-top:12px}
+#gate .gtip{margin-top:14px;font-size:13px;color:var(--mut,#8b96a8)}
+#gate .gtip button{background:none;border:0;color:var(--acc,#2d8cff);cursor:pointer;font:inherit;text-decoration:underline}
+#gate .gfine{margin-top:16px;font-size:12px}
+#gate .gfine a{color:var(--mut,#8b96a8)}
 </style>
+<script>
+/* Sign-in gate: shown to everyone except search engines and link-preview bots, so SEO and shared-link previews keep working. */
+if (!/bot|crawl|spider|slurp|facebookexternalhit|embedly|preview|lighthouse|pagespeed|gtmetrix|headless/i.test(navigator.userAgent)) document.documentElement.classList.add('gating');
+</script>
 </head>
 <body>
 <!-- Google Tag Manager (noscript) -->
@@ -333,6 +352,20 @@ details p{color:var(--mut);margin-top:10px;max-width:68ch}
     <circle cx="33" cy="7" r="3.5" fill="#22c55e" stroke="#0f1217" stroke-width="2"/>
   </symbol>
 </svg>
+<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gTitle">
+  <div class="gbox">
+    <svg class="gl" viewBox="0 0 40 40" aria-hidden="true"><use href="#logo"/></svg>
+    <h1 id="gTitle">Sign in to continue</h1>
+    <div id="gLoad"><p>Checking your sign-in…</p></div>
+    <div id="gForm" hidden>
+      <p>Sign in with your Google account to start or join Pro Meet meetings.</p>
+      <button class="btn lg" id="gateGoogle" type="button" data-track="gate_signin">Sign in with Google</button>
+      <div class="gerr" id="gErr" role="alert"></div>
+      <div class="gtip" id="gInApp" hidden>Google blocks sign-in inside this app. Open this page in Chrome or Safari: <button type="button" id="copyLink">Copy link</button></div>
+      <p class="gfine">We only use your Google name and email. <a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms</a></p>
+    </div>
+  </div>
+</div>
 <a class="skip" href="#main">Skip to content</a>
 
 <!-- data-track="id": every element with this attribute is counted as an "index_click" (see analytics.js and the admin dashboard) -->
@@ -650,7 +683,7 @@ for (let i = 0; i < 24; i++) {                                   // decorative m
 <script>
 /* Comments & Help form: posts to the Pro Meet backend (action "feedback"); stored in the "Comments and Helps" sheet tab. */
 (function () {
-  const GAS = 'https://script.google.com/macros/s/AKfycbwha8cL_VBGiY7wDg2QS7TVxWtzOuEiZP-_fKBlTXxr2ekMKPIGzQ7dVJ4D-j-Uchd2Nw/exec';
+  const GAS = 'https://script.google.com/macros/s/AKfycbwF6mX9JSxpjQcSKP_I05Ah9HGvV-Htx0oNrJotlZafWJLQ_nN6N6o2zHildq6PdY-rAA/exec';
   const f = document.getElementById('helpForm'); if (!f) return;
   const g = id => document.getElementById(id), st = g('hStatus'), btn = g('hSend');
   const say = (t, c) => { st.textContent = t; st.className = 'help-msg ' + (c || ''); };
@@ -739,25 +772,36 @@ import { track } from './analytics.js';
 const GAS = 'https://script.google.com/macros/s/AKfycbxDFj8OtSrvv-JNfFuc63icZpt7QSmAHdQn0zsx_KsnLAS-J8QPVMiftcsvmWbXUBXwcQ/exec';
 const app = getApps()[0] || initializeApp({ apiKey: "AIzaSyD66Xgj2uhcBOzYhwTuAcn5_wxLxDMkCeA", authDomain: "pro-meet-9e44e.firebaseapp.com", projectId: "pro-meet-9e44e",
   storageBucket: "pro-meet-9e44e.firebasestorage.app", messagingSenderId: "360559567109", appId: "1:360559567109:web:0f9bd0d407db2a5365d76c" });
-const auth = getAuth(app), $ = id => document.getElementById(id);
+const auth = getAuth(app), $ = id => document.getElementById(id), root = document.documentElement;
+const GATE = root.classList.contains('gating');                  // false for search-engine and preview bots
 const dev = () => { try { return localStorage.getItem('pm_dev') || ''; } catch (e) { return ''; } };
+const inert = on => document.querySelectorAll('header.nav,main,footer.foot').forEach(e => { e.inert = on; });
+const gerr = t => { $('gErr').textContent = t || ''; };
 /* Tells the backend about the signed-in user so they appear in the Users tab and the admin dashboard. */
 const record = async u => { try { const token = await u.getIdToken(); await fetch(GAS, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'plan', token, device: dev() }) }); } catch (e) {} };
 async function signIn() {
+  gerr('');
   const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
   try { const c = await signInWithPopup(auth, p); track('login'); record(c.user); }
   catch (e) {
     if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') return signInWithRedirect(auth, p);
-    if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') alert('Google sign-in failed: ' + (e.code || e.message));
+    if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') gerr('Google sign-in failed (' + (e.code || e.message) + '). Please try again.');
   }
 }
-getRedirectResult(auth).then(c => { if (c && c.user) { track('login'); record(c.user); } }).catch(() => {});
-$('googleSignIn').onclick = signIn; $('heroGoogle').onclick = signIn; $('navSignOut').onclick = () => signOut(auth);
+getRedirectResult(auth).then(c => { if (c && c.user) { track('login'); record(c.user); } }).catch(e => gerr('Google sign-in failed (' + (e.code || e.message) + ').'));
+$('googleSignIn').onclick = signIn; $('heroGoogle').onclick = signIn; $('gateGoogle').onclick = signIn; $('navSignOut').onclick = () => signOut(auth);
+if (/FBAN|FBAV|Instagram|WhatsApp|Line\/|Snapchat|Telegram|MicroMessenger|; wv\)/i.test(navigator.userAgent)) $('gInApp').hidden = false;
+$('copyLink').onclick = async () => { try { await navigator.clipboard.writeText(location.href); $('copyLink').textContent = 'Link copied'; } catch (e) { $('copyLink').textContent = location.href; } };
+const showForm = () => { $('gLoad').hidden = true; $('gForm').hidden = false; };
+if (GATE) { inert(true); setTimeout(showForm, 6000); }          // if sign-in status is slow to load, still show the button
 onAuthStateChanged(auth, u => {
   const on = !!u && !u.isAnonymous && !!u.email;
   $('googleSignIn').hidden = on; $('heroGoogle').hidden = on;
   $('authIn').style.display = on ? 'flex' : 'none';
   if (on) $('hiName').textContent = 'Hi, ' + (u.displayName || u.email);
+  if (!GATE) return;
+  if (on) { root.classList.remove('gating'); inert(false); }
+  else { root.classList.add('gating'); inert(true); showForm(); }
 });
 </script>
 </body>
