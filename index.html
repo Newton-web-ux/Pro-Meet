@@ -317,16 +317,6 @@ details p{color:var(--mut);margin-top:10px;max-width:68ch}
 }
 @media(max-width:560px){.more{grid-template-columns:1fr}.cta{padding:30px}.join{flex-wrap:wrap}.hrow{grid-template-columns:80px 1fr 38px}.hrow .chip{display:none}.help-row{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.mk-t,.meter-bars i{animation:none}.t1{border-color:var(--grn)}.meter-bars i{height:var(--h)}html{scroll-behavior:auto}}
-.auth{border:1px solid var(--line);background:var(--panel);color:var(--txt);border-radius:18px;padding:26px;width:min(420px,92vw)}
-.auth::backdrop{background:rgba(0,0,0,.6)}
-.auth h2{font-size:22px;margin-bottom:4px}.auth .sub{color:var(--mut);font-size:14px;margin-bottom:14px}
-.auth .tabs{display:flex;gap:6px;margin-bottom:14px}.auth .tabs button{flex:1;padding:9px;border-radius:10px;background:var(--bg2);color:var(--mut);border:1px solid var(--line);cursor:pointer}
-.auth .tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
-.auth label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--mut);margin-bottom:11px}
-.auth input{padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--txt);font:inherit}
-.auth .msg{min-height:20px;font-size:13px;color:var(--red);margin:4px 0 10px}.auth .msg.ok{color:var(--grn)}
-.auth .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.auth .lnk{background:none;border:0;color:var(--acc);cursor:pointer;font-size:13px}
 </style>
 </head>
 <body>
@@ -350,10 +340,7 @@ details p{color:var(--mut);margin-top:10px;max-width:68ch}
   <div class="wrap">
     <a class="logo" href="index.html" aria-label="Pro Meet home" title="Pro Meet – Online Video Meetings" data-track="nav_logo"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#logo"/></svg><span>Pro <em>Meet</em></span></a>
     <nav class="links" aria-label="Main"><a href="#features" data-track="nav_features">Features</a><a href="#how" data-track="nav_how">How it works</a><a href="#trust" data-track="nav_security">Security</a><a href="payment.html" data-track="nav_pricing">Pricing</a><a href="#faq" data-track="nav_faq">FAQ</a><a href="#help" data-track="nav_help">Comments &amp; Help</a></nav>
-    <div class="nav-cta"><button class="btn alt" id="installBtn" type="button" hidden data-track="nav_install">Install app</button>
-  <span id="authOut" style="display:flex;gap:10px"><button class="btn alt" id="navSignIn" type="button" data-track="nav_signin">Sign in</button><button class="btn" id="navSignUp" type="button" data-track="nav_signup">Create account</button></span>
-  <span id="authIn" hidden style="display:none;align-items:center;gap:10px"><span id="hiName" class="fine" style="margin:0"></span><button class="btn alt" id="navSignOut" type="button">Sign out</button></span>
-  <a class="btn alt" href="dashboard.html" data-track="nav_dashboard">Open dashboard</a></div>
+    <div class="nav-cta"><button class="btn alt" id="installBtn" type="button" hidden data-track="nav_install">Install app</button><button class="btn alt" id="googleSignIn" type="button" data-track="nav_signin">Sign in with Google</button><span id="authIn" style="display:none;align-items:center;gap:10px"><span id="hiName" class="fine" style="margin:0"></span><button class="btn alt" id="navSignOut" type="button">Sign out</button></span><a class="btn" href="dashboard.html" data-track="nav_dashboard">Open dashboard</a></div>
   </div>
 </header>
 
@@ -367,7 +354,7 @@ details p{color:var(--mut);margin-top:10px;max-width:68ch}
         <div class="cta-row">
           <a class="btn lg" href="dashboard.html" data-track="hero_dashboard">Open dashboard</a>
           <button class="btn alt lg" id="instant" type="button" data-track="hero_instant">Start instant meeting</button>
-          <button class="btn alt lg" id="heroSignUp" type="button" data-track="hero_signup">Create free account</button>
+          <button class="btn alt lg" id="heroGoogle" type="button" data-track="hero_signin">Sign in with Google</button>
         </div>
         <form class="join" id="joinForm">
           <label class="sr" for="code">Room code</label>
@@ -584,20 +571,6 @@ details p{color:var(--mut);margin-top:10px;max-width:68ch}
       </div>
     </div>
   </section>
-<dialog class="auth" id="authDlg">
-  <h2 id="aTitle">Create your account</h2>
-  <p class="sub">Keep your rooms, schedule and meeting history on every device.</p>
-  <div class="tabs"><button type="button" id="tabReg" class="on">Register</button><button type="button" id="tabLog">Sign in</button></div>
-  <form id="authForm" novalidate>
-    <label class="r">Full name<input id="aName" maxlength="60" autocomplete="name"></label>
-    <label>Email<input id="aEmail" type="email" maxlength="120" autocomplete="email"></label>
-    <label class="r">Username<input id="aUser" maxlength="20" autocomplete="username" placeholder="letters, numbers, underscore"></label>
-    <label>Password<input id="aPass" type="password" minlength="8" autocomplete="current-password"></label>
-    <label class="r">Confirm password<input id="aPass2" type="password" autocomplete="new-password"></label>
-    <div class="msg" id="aMsg" role="status" aria-live="polite"></div>
-    <div class="row"><button class="btn lg" id="aGo" type="submit">Create account</button><span><button type="button" class="lnk" id="aForgot" hidden>Forgot password?</button> <button type="button" class="lnk" id="aClose">Close</button></span></div>
-  </form>
-</dialog>
 </main>
 
 <footer class="foot">
@@ -635,7 +608,7 @@ for (let i = 0; i < 24; i++) {                                   // decorative m
  * Each browser gets a random device id (stored in localStorage). No personal data is sent unless you add a sign-in token.
  * The user agent (ua) and the webdriver flag (wd) are sent so the server can ignore bots (isBot_ in Code.gs v11). */
 (function () {
-  const GAS = 'https://script.google.com/macros/s/AKfycbxdjwCthf4aXf0MCeXn62MTEuiMhwOiNJX5QFfJ0oh5PMcNgvQoTPEoHSKG3tABxthYHg/exec';
+  const GAS = 'https://script.google.com/macros/s/AKfycbxDFj8OtSrvv-JNfFuc63icZpt7QSmAHdQn0zsx_KsnLAS-J8QPVMiftcsvmWbXUBXwcQ/exec';
   let id = '';
   try { id = localStorage.getItem('pm_dev') || ''; } catch (e) {}
   if (!id) {
@@ -677,7 +650,7 @@ for (let i = 0; i < 24; i++) {                                   // decorative m
 <script>
 /* Comments & Help form: posts to the Pro Meet backend (action "feedback"); stored in the "Comments and Helps" sheet tab. */
 (function () {
-  const GAS = 'https://script.google.com/macros/s/AKfycbwrRP-bCYIzthvTUxE_-FROszo0GgnKEwF6HlofrJDX-_6r7MBK777TP2YBYUy4icS7jg/exec';
+  const GAS = 'https://script.google.com/macros/s/AKfycbwha8cL_VBGiY7wDg2QS7TVxWtzOuEiZP-_fKBlTXxr2ekMKPIGzQ7dVJ4D-j-Uchd2Nw/exec';
   const f = document.getElementById('helpForm'); if (!f) return;
   const g = id => document.getElementById(id), st = g('hStatus'), btn = g('hSend');
   const say = (t, c) => { st.textContent = t; st.className = 'help-msg ' + (c || ''); };
@@ -761,73 +734,29 @@ if ("serviceWorker" in navigator) {
 </script>
 <script type="module">
 import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, sendEmailVerification, sendPasswordResetEmail, signOut, deleteUser } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { track } from './analytics.js';
 const GAS = 'https://script.google.com/macros/s/AKfycbxDFj8OtSrvv-JNfFuc63icZpt7QSmAHdQn0zsx_KsnLAS-J8QPVMiftcsvmWbXUBXwcQ/exec';
 const app = getApps()[0] || initializeApp({ apiKey: "AIzaSyD66Xgj2uhcBOzYhwTuAcn5_wxLxDMkCeA", authDomain: "pro-meet-9e44e.firebaseapp.com", projectId: "pro-meet-9e44e",
   storageBucket: "pro-meet-9e44e.firebasestorage.app", messagingSenderId: "360559567109", appId: "1:360559567109:web:0f9bd0d407db2a5365d76c" });
 const auth = getAuth(app), $ = id => document.getElementById(id);
-let mode = 'reg';
 const dev = () => { try { return localStorage.getItem('pm_dev') || ''; } catch (e) { return ''; } };
-const post = (action, x) => fetch(GAS, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(Object.assign({ action, device: dev() }, x)) }).then(r => r.json());
-const say = (t, ok) => { $('aMsg').textContent = t; $('aMsg').className = 'msg' + (ok ? ' ok' : ''); };
-const ERR = { 'auth/email-already-in-use': 'This email is already registered. Try signing in.', 'auth/weak-password': 'Password is too weak. Use at least 8 characters.',
-  'auth/invalid-credential': 'Wrong email or password.', 'auth/invalid-email': 'That email address does not look right.', 'auth/too-many-requests': 'Too many attempts. Try again later.',
-  'auth/network-request-failed': 'Network problem. Please try again.', 'auth/operation-not-allowed': 'Email sign-in is not enabled yet.' };
-
-function setMode(m) {
-  mode = m; const reg = m === 'reg';
-  document.querySelectorAll('#authForm .r').forEach(e => e.hidden = !reg);
-  $('tabReg').classList.toggle('on', reg); $('tabLog').classList.toggle('on', !reg);
-  $('aTitle').textContent = reg ? 'Create your account' : 'Welcome back';
-  $('aGo').textContent = reg ? 'Create account' : 'Sign in'; $('aForgot').hidden = reg;
-  $('aPass').autocomplete = reg ? 'new-password' : 'current-password'; say('');
+/* Tells the backend about the signed-in user so they appear in the Users tab and the admin dashboard. */
+const record = async u => { try { const token = await u.getIdToken(); await fetch(GAS, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'plan', token, device: dev() }) }); } catch (e) {} };
+async function signIn() {
+  const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+  try { const c = await signInWithPopup(auth, p); track('login'); record(c.user); }
+  catch (e) {
+    if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') return signInWithRedirect(auth, p);
+    if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') alert('Google sign-in failed: ' + (e.code || e.message));
+  }
 }
-const open = m => { setMode(m); $('authDlg').showModal(); };
-$('navSignIn').onclick = () => open('log'); $('navSignUp').onclick = () => open('reg');
-$('heroSignUp').onclick = () => open('reg'); $('tabReg').onclick = () => setMode('reg'); $('tabLog').onclick = () => setMode('log');
-$('aClose').onclick = () => $('authDlg').close();
-$('navSignOut').onclick = () => signOut(auth);
-
-$('aForgot').onclick = async () => {
-  const email = $('aEmail').value.trim(); if (!email) return say('Enter your email first.');
-  try { await sendPasswordResetEmail(auth, email); say('Password reset email sent.', true); } catch (e) { say(ERR[e.code] || 'Could not send the email.'); }
-};
-
-$('authForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const email = $('aEmail').value.trim(), pw = $('aPass').value, btn = $('aGo');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return say('Enter a valid email address.');
-  if (pw.length < 8) return say('Password must be at least 8 characters.');
-  btn.disabled = true;
-  try {
-    if (mode === 'log') {
-      const c = await signInWithEmailAndPassword(auth, email, pw);
-      post('plan', { token: await c.user.getIdToken() });                       // records the user in the Users tab
-    } else {
-      const name = $('aName').value.trim(), user = $('aUser').value.trim().toLowerCase();
-      if (name.length < 2) throw { m: 'Enter your full name.' };
-      if (!/^[a-z0-9_]{3,20}$/.test(user)) throw { m: 'Username: 3-20 letters, numbers or underscore.' };
-      if (pw !== $('aPass2').value) throw { m: 'Passwords do not match.' };
-      say('Checking username…');
-      const uf = await post('usernameFree', { username: user });
-      if (!uf.ok) throw { m: 'Could not check the username. Server said: "' + (uf.error || 'no answer') + '" (script ' + GAS.split('/')[5].slice(0, 14) + '…)' };
-      if (!uf.free) throw { m: uf.reason === 'format' ? 'Username must be 3-20 letters, numbers or underscore, and cannot be a reserved word like admin.' : 'That username is already taken.' };
-      const c = await createUserWithEmailAndPassword(auth, email, pw);
-      await updateProfile(c.user, { displayName: name });
-      const r = await post('register', { token: await c.user.getIdToken(true), name, username: user });
-      if (!r.ok) { await deleteUser(c.user).catch(() => {}); throw { m: r.error === 'username taken' ? 'That username was just taken. Pick another.' : 'Could not finish sign-up. Please try again.' }; }
-      sendEmailVerification(c.user).catch(() => {});
-    }
-    track('login'); $('authForm').reset(); $('authDlg').close();
-  } catch (x) { say(x.m || ERR[x.code] || 'Something went wrong. Please try again.'); }
-  btn.disabled = false;
-});
-
+getRedirectResult(auth).then(c => { if (c && c.user) { track('login'); record(c.user); } }).catch(() => {});
+$('googleSignIn').onclick = signIn; $('heroGoogle').onclick = signIn; $('navSignOut').onclick = () => signOut(auth);
 onAuthStateChanged(auth, u => {
   const on = !!u && !u.isAnonymous && !!u.email;
-  $('authOut').style.display = on ? 'none' : 'flex'; $('authIn').hidden = !on; $('authIn').style.display = on ? 'flex' : 'none';
-  $('heroSignUp').hidden = on;
+  $('googleSignIn').hidden = on; $('heroGoogle').hidden = on;
+  $('authIn').style.display = on ? 'flex' : 'none';
   if (on) $('hiName').textContent = 'Hi, ' + (u.displayName || u.email);
 });
 </script>
