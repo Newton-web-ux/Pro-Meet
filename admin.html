@@ -136,7 +136,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 /* Your Apps Script web app (the /exec URL) */
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxdjwCthf4aXf0MCeXn62MTEuiMhwOiNJX5QFfJ0oh5PMcNgvQoTPEoHSKG3tABxthYHg/exec';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwha8cL_VBGiY7wDg2QS7TVxWtzOuEiZP-_fKBlTXxr2ekMKPIGzQ7dVJ4D-j-Uchd2Nw/exec';
 
 const app = initializeApp({
   apiKey: "AIzaSyD66Xgj2uhcBOzYhwTuAcn5_wxLxDMkCeA", authDomain: "pro-meet-9e44e.firebaseapp.com", projectId: "pro-meet-9e44e",
@@ -241,7 +241,7 @@ const CK = {
   hero_dashboard: ['Hero · Open dashboard', '#22c55e'], hero_instant: ['Hero · Start instant meeting', '#22c55e'], hero_join: ['Hero · Join with room code', '#22c55e'],
   trust_privacy: ['Security · Privacy Policy', '#a78bfa'], trust_terms: ['Security · Terms of Use', '#a78bfa'], faq_question: ['FAQ · Question opened', '#f59e0b'],
   cta_dashboard: ['Bottom banner · Open dashboard', '#f472b6'],
-  nav_signin: ['Navbar · Sign in', '#2d8cff'], nav_signup: ['Navbar · Create account', '#2d8cff'], hero_signup: ['Hero · Create free account', '#22c55e'],
+  nav_signin: ['Navbar · Sign in with Google', '#2d8cff'], hero_signin: ['Hero · Sign in with Google', '#22c55e'],
   foot_logo: ['Footer · Logo', '#64748b'], foot_features: ['Footer · Features', '#64748b'], foot_how: ['Footer · How it works', '#64748b'], foot_security: ['Footer · Security', '#64748b'],
   foot_pricing: ['Footer · Pricing', '#64748b'], foot_faq: ['Footer · FAQ', '#64748b'], foot_dashboard: ['Footer · Dashboard', '#64748b'], foot_join: ['Footer · Join a meeting', '#64748b'],
   foot_terms: ['Footer · Terms of Use', '#64748b'], foot_privacy: ['Footer · Privacy Policy', '#64748b'] };
@@ -318,7 +318,7 @@ function drawIndex(S, ix) {
 const EV = { page_view: ['Page view', ''], login: ['Login', 'g'], logout: ['Logout', 'a'], meeting_create: ['Meeting created', 'b'], meeting_join: ['Meeting join', 'b'],
   whiteboard_open: ['Whiteboard open', 'v'], whiteboard_draw: ['Whiteboard draw', 'v'], whiteboard_save: ['Whiteboard save', 'v'], recording_save: ['Recording saved', 'a'],
   file_upload: ['File upload', ''], file_download: ['File download', ''], notes_save: ['Notes saved', ''], file_share: ['File share', ''], meeting_leave: ['Meeting leave', ''],
-  signup: ['Sign-up', 'g'], index_click: ['Index click', 'p'], feedback_submit: ['Feedback', 'p'], admin_action: ['Admin action', 'r'] };
+  index_click: ['Index click', 'p'], feedback_submit: ['Feedback', 'p'], admin_action: ['Admin action', 'r'] };
 
 function render() {
   const d = D, S = $('sections'); S.replaceChildren();
@@ -340,7 +340,6 @@ function render() {
     ['New visitors (7 d)', d.visitors.new7, 'First seen this week'],
     ['Active users (7 d)', d.visitors.active7, 'Seen this week'],
     ['Signed in (Google)', d.visitors.google, 'Devices, latest status'],
-    ['Members (email sign-up)', d.visitors.member, 'Devices, latest status'],
     ['Guests', d.visitors.guest, 'Devices, latest status'],
     ['Login events', d.auth.login, d.auth.login7 + ' in 7 d · ' + d.auth.loginUsers + ' devices'],
     ['Logout events', d.auth.logout, d.auth.logout7 + ' in 7 d · ' + d.auth.logoutUsers + ' devices']
@@ -619,13 +618,14 @@ function drawPayments() {
 /* ---------- v19: Users tab ---------- */
 let userData = null;
 function renderUsersTop() {
-  const top = $('uTop'); if (!top) return; top.replaceChildren();
+  let top = $('uTop'); if (!top) return;
+  top.replaceChildren();
   const u = D.users; if (!u) return;
   const g = el('div', 'grid');
-  [['Registered users', fmt(u.total), 'Users tab'], ['Email sign-ups', fmt(u.members), fmt(u.unverified) + ' not verified yet'], ['Google users', fmt(u.google), 'Verified'],
-   ['New (7 d)', fmt(u.new7), 'First seen this week'], ['Active (7 d)', fmt(u.active7), 'Seen this week'], ['Active (30 d)', fmt(u.active30), 'Seen this month']]
+  [['Google users', fmt(u.total), 'In the Users tab'], ['New (7 d)', fmt(u.new7), 'First seen this week'], ['Active (7 d)', fmt(u.active7), 'Seen this week'], ['Active (30 d)', fmt(u.active30), 'Seen this month']]
     .forEach(([l, v, s]) => { const c = el('div', 'card k'); c.append(el('span', '', l), el('b', '', v), el('small', '', s)); g.append(c); });
-  top.append(g, el('h2', '', 'Most active users (30 days)'));
+  top.append(g);
+  top.append(el('h2', '', 'Most active users (30 days)'));
   const c = el('div', 'card');
   if (!u.top.length) c.append(el('p', 'note', 'No user activity yet.'));
   else {
@@ -650,33 +650,26 @@ async function loadUsers(force) {
 }
 function drawUsers() {
   const box = $('uBox'); if (!box || !userData) return;
-  const keep = box.querySelector('input') ? box.querySelector('input').value : '', sel = box.querySelectorAll('select');
-  const pf = sel[0] ? sel[0].value : 'all', mf = sel[1] ? sel[1].value : 'all';
+  const keep = box.querySelector('input') ? box.querySelector('input').value : '', pf = box.querySelector('select') ? box.querySelector('select').value : 'all';
   box.replaceChildren();
-  const bar = el('div', 'row'), q = el('input', 'inp'); q.placeholder = 'Search name, username or email'; q.value = keep;
+  const bar = el('div', 'row'), q = el('input', 'inp'); q.placeholder = 'Search name or email'; q.value = keep;
   const f = el('select', 'sel'); [['all', 'All plans'], ['paid', 'Paid only'], ['free', 'Free only']].forEach(([v, l]) => { const o = el('option', '', l); o.value = v; f.append(o); }); f.value = pf;
-  const m = el('select', 'sel'); [['all', 'All sign-in methods'], ['password', 'Email + password'], ['google', 'Google']].forEach(([v, l]) => { const o = el('option', '', l); o.value = v; m.append(o); }); m.value = mf;
   const ex = el('button', 'btn alt sm', '⬇ Export CSV'); ex.onclick = () => exportCsv('users');
-  bar.append(q, f, m, el('span', 'sp'), ex); box.append(bar);
+  bar.append(q, f, el('span', 'sp'), ex); box.append(bar);
   const out = el('div'); box.append(out);
   const paint = () => {
     const s = q.value.trim().toLowerCase();
-    const list = userData.items.filter(x => (!s || x.email.includes(s) || x.name.toLowerCase().includes(s) || (x.username || '').includes(s))
-      && (f.value === 'all' || (f.value === 'paid') === (x.plan !== 'free')) && (m.value === 'all' || x.method === m.value));
+    const list = userData.items.filter(x => (!s || x.email.includes(s) || x.name.toLowerCase().includes(s)) && (f.value === 'all' || (f.value === 'paid') === (x.plan !== 'free')));
     out.replaceChildren();
     if (!list.length) { out.append(el('p', 'note', 'No users match.')); return; }
-    const t = el('table'), hd = el('tr'); ['User', 'Name', 'Username', 'Method', 'Verified', 'Plan', 'First seen', 'Last seen'].forEach(h => hd.append(el('th', '', h))); const th = el('thead'); th.append(hd); t.append(th);
+    const t = el('table'), hd = el('tr'); ['User', 'Name', 'Plan', 'Plan ends', 'First seen', 'Last seen'].forEach(h => hd.append(el('th', '', h))); const th = el('thead'); th.append(hd); t.append(th);
     const tb = el('tbody');
-    list.slice(0, 200).forEach(x => {
-      const tr = el('tr'), pt = el('td'), vt = el('td');
-      pt.append(el('span', 'pill ' + (x.plan === 'free' ? '' : x.plan === 'pro' ? 'b' : 'v'), x.plan));
-      vt.append(el('span', 'pill ' + (x.verified ? 'g' : 'a'), x.verified ? 'yes' : 'no'));
-      tr.append(el('td', '', x.email), el('td', '', x.name), el('td', '', x.username ? '@' + x.username : '–'), el('td', '', x.method || '–'), vt, pt, el('td', '', day(x.first)), el('td', '', when(x.last))); tb.append(tr);
-    });
+    list.slice(0, 200).forEach(x => { const tr = el('tr'), pt = el('td'); pt.append(el('span', 'pill ' + (x.plan === 'free' ? '' : x.plan === 'pro' ? 'b' : 'v'), x.plan));
+      tr.append(el('td', '', x.email), el('td', '', x.name), pt, el('td', '', x.expires ? day(x.expires) : '–'), el('td', '', day(x.first)), el('td', '', when(x.last))); tb.append(tr); });
     t.append(tb); const w = el('div', 'tw'); w.append(t); out.append(w);
     out.append(el('p', 'note', 'Showing ' + Math.min(200, list.length) + ' of ' + fmt(list.length) + ' matching users (' + fmt(userData.total) + ' in total).'));
   };
-  q.oninput = paint; f.onchange = paint; m.onchange = paint; paint();
+  q.oninput = paint; f.onchange = paint; paint();
 }
 
 /* ---------- v19: Feedback tab ---------- */
