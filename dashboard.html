@@ -10,16 +10,11 @@
 
 <!-- Google tag (container GTM-T536GM7L, given by Google Ads "Install manually").
      Placed AFTER the redirect above and loaded only when the address has no #room-code, so a room code is never sent to Google. -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T536GM7L"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
-  if (location.hash.length <= 1) {
-    var gtmScript = document.createElement('script');
-    gtmScript.async = true;
-    gtmScript.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-T536GM7L';
-    document.head.appendChild(gtmScript);
-    gtag('js', new Date());
-  }
+  gtag('js', new Date());
 </script>
 <!-- End Google tag -->
 <style>
