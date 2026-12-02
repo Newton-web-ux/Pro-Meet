@@ -765,7 +765,7 @@ if ("serviceWorker" in navigator) {
 </script>
 <script type="module">
 import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, getAdditionalUserInfo } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { track } from './analytics.js';
 const GAS = 'https://script.google.com/macros/s/AKfycbxDFj8OtSrvv-JNfFuc63icZpt7QSmAHdQn0zsx_KsnLAS-J8QPVMiftcsvmWbXUBXwcQ/exec';
 const app = getApps()[0] || initializeApp({ apiKey: "AIzaSyD66Xgj2uhcBOzYhwTuAcn5_wxLxDMkCeA", authDomain: "pro-meet-9e44e.firebaseapp.com", projectId: "pro-meet-9e44e",
@@ -775,18 +775,31 @@ const GATE = root.classList.contains('gating');                  // false for se
 const dev = () => { try { return localStorage.getItem('pm_dev') || ''; } catch (e) { return ''; } };
 const inert = on => document.querySelectorAll('header.nav,main,footer.foot').forEach(e => { e.inert = on; });
 const gerr = t => { $('gErr').textContent = t || ''; };
+/* GTM: fires once for each brand-new account created via Google sign-in */
+const pushSignup = () => { window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: 'pro_meet_signup' }); };
 /* Tells the backend about the signed-in user so they appear in the Users tab and the admin dashboard. */
 const record = async u => { try { const token = await u.getIdToken(); await fetch(GAS, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'plan', token, device: dev() }) }); } catch (e) {} };
 async function signIn() {
   gerr('');
   const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
-  try { const c = await signInWithPopup(auth, p); track('login'); record(c.user); }
+  try {
+    const c = await signInWithPopup(auth, p);
+    if (getAdditionalUserInfo(c)?.isNewUser) pushSignup();
+    track('login');
+    record(c.user);
+  }
   catch (e) {
     if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') return signInWithRedirect(auth, p);
     if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') gerr('Google sign-in failed (' + (e.code || e.message) + '). Please try again.');
   }
 }
-getRedirectResult(auth).then(c => { if (c && c.user) { track('login'); record(c.user); } }).catch(e => gerr('Google sign-in failed (' + (e.code || e.message) + ').'));
+getRedirectResult(auth).then(c => {
+  if (c && c.user) {
+    if (getAdditionalUserInfo(c)?.isNewUser) pushSignup();
+    track('login');
+    record(c.user);
+  }
+}).catch(e => gerr('Google sign-in failed (' + (e.code || e.message) + ').'));
 $('googleSignIn').onclick = signIn; $('heroGoogle').onclick = signIn; $('gateGoogle').onclick = signIn; $('navSignOut').onclick = () => signOut(auth);
 if (/FBAN|FBAV|Instagram|WhatsApp|Line\/|Snapchat|Telegram|MicroMessenger|; wv\)/i.test(navigator.userAgent)) $('gInApp').hidden = false;
 $('copyLink').onclick = async () => { try { await navigator.clipboard.writeText(location.href); $('copyLink').textContent = 'Link copied'; } catch (e) { $('copyLink').textContent = location.href; } };
