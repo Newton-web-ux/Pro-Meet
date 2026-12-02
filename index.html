@@ -776,7 +776,17 @@ const dev = () => { try { return localStorage.getItem('pm_dev') || ''; } catch (
 const inert = on => document.querySelectorAll('header.nav,main,footer.foot').forEach(e => { e.inert = on; });
 const gerr = t => { $('gErr').textContent = t || ''; };
 /* GTM: fires once for each brand-new account created via Google sign-in */
-const pushSignup = () => { window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: 'pro_meet_signup' }); };
+const pushSignup = () => {
+  window.dataLayer = window.dataLayer || [];
+
+  console.log('Pro Meet: Sending sign-up event to GTM');
+
+  window.dataLayer.push({
+    event: 'pro_meet_signup'
+  });
+
+  console.log('Pro Meet: Sign-up event sent', window.dataLayer);
+};
 /* Tells the backend about the signed-in user so they appear in the Users tab and the admin dashboard. */
 const record = async u => { try { const token = await u.getIdToken(); await fetch(GAS, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'plan', token, device: dev() }) }); } catch (e) {} };
 async function signIn() {
