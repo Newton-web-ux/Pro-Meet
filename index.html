@@ -36,6 +36,35 @@ qp('track', 'ViewContent');
 <noscript><img height="1" width="1" style="display:none" src="https://q.quora.com/_/ad/2a1b4166ac3c44639e73ff0a55135e91/pixel?tag=ViewContent&noscript=1"/></noscript>
 <!-- End of Quora Pixel Code -->
 
+<!-- Quora Pixel: Purchase event
+     The Purchase event must fire ONLY when a purchase really happens, never on page load.
+     Three ways to use it:
+       1) Plain event:               qp('track', 'Purchase');
+       2) Inline action / click:     add data-quora-purchase to a button or link (handled below),
+                                     or call trackQuoraPurchase() from your own click handler.
+       3) Event with a value:        qp('track', 'Purchase', {value: 4.95});
+                                     or add data-quora-purchase-value="4.95" to the element,
+                                     or call trackQuoraPurchase(4.95).
+     This page has no checkout, so nothing below fires until a marked element is clicked.
+     Put the same helper (and the Quora base code above) on your payment success page and call
+     trackQuoraPurchase(amount) there once payment is confirmed. -->
+<script>
+window.trackQuoraPurchase = function (value) {
+  try {
+    if (typeof window.qp !== 'function') return;
+    var v = parseFloat(value);
+    if (isFinite(v)) window.qp('track', 'Purchase', { value: v });   // with value, e.g. {value: 4.95}
+    else window.qp('track', 'Purchase');                             // plain Purchase event
+  } catch (e) {}
+};
+/* Click handler: fires the Purchase event when an element marked data-quora-purchase is clicked. */
+document.addEventListener('click', function (e) {
+  var el = e.target && e.target.closest ? e.target.closest('[data-quora-purchase]') : null;
+  if (!el) return;
+  window.trackQuoraPurchase(el.getAttribute('data-quora-purchase-value'));
+});
+</script>
+
 <!-- Primary SEO -->
 <title>Pro Meet – Online Video Meetings with Whiteboard &amp; Notes</title>
 <meta name="description" content="Pro Meet is a browser-based video meeting app with a live whiteboard, shared notes, chat, file sharing and host controls. No downloads. Guests join with a link.">
