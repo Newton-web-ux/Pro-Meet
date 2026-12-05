@@ -7,6 +7,45 @@
 <meta name="description" content="Choose a Pro Meet plan and pay with GPay or any UPI app.">
 <meta name="theme-color" content="#0f1217">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%232563eb'/%3E%3Crect x='8' y='12.5' width='16' height='15' rx='4' fill='%23fff'/%3E%3Cpath d='M26.5 18 32.5 14v12l-6-4z' fill='%23fff'/%3E%3C/svg%3E">
+
+<!-- DO NOT MODIFY -->
+<!-- Quora Pixel Code (JS Helper) -->
+<script>
+!function(q,e,v,n,t,s){if(q.qp) return; n=q.qp=function(){n.qp?n.qp.apply(n,arguments):n.queue.push(arguments);}; n.queue=[];t=document.createElement(e);t.async=!0;t.src=v; s=document.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t,s);}(window, 'script', 'https://a.quora.com/qevents.js');
+qp('init', '2a1b4166ac3c44639e73ff0a55135e91');
+qp('track', 'ViewContent');
+</script>
+<noscript><img height="1" width="1" style="display:none" src="https://q.quora.com/_/ad/2a1b4166ac3c44639e73ff0a55135e91/pixel?tag=ViewContent&noscript=1"/></noscript>
+<!-- End of Quora Pixel Code -->
+
+<!-- Quora Pixel: Purchase event
+     The Purchase event fires ONLY when a purchase really happens, never on page load.
+     Three ways to use it:
+       1) Plain event:               qp('track', 'Purchase');
+       2) Inline action / click:     add data-quora-purchase to a button or link (handled below),
+                                     or call trackQuoraPurchase() from your own click handler.
+       3) Event with a value:        qp('track', 'Purchase', {value: 4.95});
+                                     or add data-quora-purchase-value="4.95" to the element,
+                                     or call trackQuoraPurchase(4.95).
+     On this page the Purchase event is fired from the payment submit handler (see the module
+     script at the bottom), with the real plan amount as the value. -->
+<script>
+window.trackQuoraPurchase = function (value) {
+  try {
+    if (typeof window.qp !== 'function') return;
+    var v = parseFloat(value);
+    if (isFinite(v)) window.qp('track', 'Purchase', { value: v });   // with value, e.g. {value: 4.95}
+    else window.qp('track', 'Purchase');                             // plain Purchase event
+  } catch (e) {}
+};
+/* Click handler: fires the Purchase event when an element marked data-quora-purchase is clicked. */
+document.addEventListener('click', function (e) {
+  var el = e.target && e.target.closest ? e.target.closest('[data-quora-purchase]') : null;
+  if (!el) return;
+  window.trackQuoraPurchase(el.getAttribute('data-quora-purchase-value'));
+});
+</script>
+
 <link rel="stylesheet" href="site.css">
 <style>
 .hidden{display:none!important}
@@ -313,6 +352,15 @@ async function refreshStatus() {
   renderAll();
 }
 
+/* ---------- Quora Pixel: Purchase event ----------
+   Fires once per submitted transaction ID, only after the server accepted the payment request.
+   The value is the plan price in rupees (INR). The same transaction is never counted twice in one browser session. */
+function trackPurchase(value, utr) {
+  const key = 'pm_qp_' + utr;
+  try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch {}
+  if (typeof window.trackQuoraPurchase === 'function') window.trackQuoraPurchase(value);   // qp('track', 'Purchase', {value: amount})
+}
+
 /* ---------- Submit the payment ---------- */
 $('utr').addEventListener('input', e => { e.target.value = e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase(); });
 $('submit').onclick = async () => {
@@ -320,8 +368,10 @@ $('submit').onclick = async () => {
   if (!ready()) return say('Payments are not set up yet. Add your Apps Script URL to meet-config.js.', 'err');
   if (!/^[A-Z0-9]{10,30}$/.test(utr)) return say('Enter the UPI transaction ID from your payment details.', 'err');
   busy = true; $('submit').disabled = true; $('submit').textContent = 'Submitting…'; say('');
+  const paidAmount = amount();                                   // capture now, in case the plan toggle changes while the request is running
   try {
     await api({ action: 'pay', plan, billing, utr, ref });
+    trackPurchase(paidAmount, utr);                              // Quora Purchase event
     say('Payment submitted ✔ We will verify it and switch your plan on.', 'ok'); $('utr').value = '';
     refreshStatus();
   } catch (e) { say(ERR[e.message] || 'Submission failed (' + e.message + '). Please try again.', 'err'); }
