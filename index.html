@@ -375,6 +375,32 @@ html.gating body{overflow:hidden}
 #gate .gtip button{background:none;border:0;color:var(--acc,#2d8cff);cursor:pointer;font:inherit;text-decoration:underline}
 #gate .gfine{margin-top:16px;font-size:12px}
 #gate .gfine a{color:var(--mut,#8b96a8)}
+
+/* Plans popup (shown once after sign-in) */
+#plansPop{position:fixed;inset:0;z-index:9000;display:none;align-items:center;justify-content:center;padding:max(20px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));background:rgba(5,8,12,.72);backdrop-filter:blur(4px);overflow:auto}
+#plansPop.open{display:flex}
+#plansPop .pbox{position:relative;width:min(900px,100%);margin:auto;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:34px 28px 26px;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+#plansPop .pclose{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--bg2);color:var(--txt);font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center}
+#plansPop .pclose:hover{border-color:var(--acc)}
+#plansPop h2{font-size:clamp(1.4rem,3vw,1.9rem);letter-spacing:-.03em;padding-right:40px}
+#plansPop .psub{color:var(--mut);margin-top:6px;font-size:15px}
+#plansPop .pbill{display:inline-flex;margin:18px 0 6px;padding:4px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;gap:4px}
+#plansPop .pbill button{padding:8px 16px;border-radius:9px;font-size:14px;font-weight:600;color:var(--mut);background:none;border:0;cursor:pointer}
+#plansPop .pbill button[aria-pressed=true]{background:var(--acc);color:#fff}
+#plansPop .pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+#plansPop .pcard{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:4px}
+#plansPop .pcard.hot{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+#plansPop .pcard h3{font-size:17px}
+#plansPop .pprice{display:flex;align-items:baseline;gap:6px;margin-top:6px}
+#plansPop .pprice b{font-size:32px;letter-spacing:-.04em;line-height:1}
+#plansPop .pprice span{color:var(--mut);font-size:14px}
+#plansPop .pnote{color:var(--mut);font-size:12px;min-height:18px;margin-bottom:8px}
+#plansPop .pcard ul{list-style:none;display:flex;flex-direction:column;gap:7px;margin:4px 0 18px;font-size:14px;color:#c3ccda}
+#plansPop .pcard li{padding-left:22px;position:relative}
+#plansPop .pcard li::before{content:"✓";position:absolute;left:0;color:var(--grn);font-weight:700}
+#plansPop .pcard .btn{margin-top:auto;width:100%;justify-content:center}
+#plansPop .pskip{display:block;margin:16px auto 0;background:none;border:0;color:var(--mut);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
+@media(max-width:760px){#plansPop .pgrid{grid-template-columns:1fr}#plansPop .pbox{padding:30px 18px 20px}}
 </style>
 <script>
 /* Sign-in gate: shown to everyone except search engines and link-preview bots, so SEO and shared-link previews keep working. */
@@ -671,6 +697,43 @@ src="https://www.facebook.com/tr?id=1180799787732516&ev=PageView&noscript=1"/></
 </a>
 </footer>
 
+<!-- Plans popup: shown once per session after Google sign-in. Outside main/header/footer so it is not made inert by the sign-in gate. -->
+<div id="plansPop" role="dialog" aria-modal="true" aria-labelledby="plansTitle">
+  <div class="pbox">
+    <button class="pclose" id="plansClose" type="button" aria-label="Close plans">&times;</button>
+    <h2 id="plansTitle">Choose a plan that fits your meetings</h2>
+    <p class="psub">You are signed in. Start free, or upgrade for longer meetings and more whiteboards.</p>
+    <div class="pbill" role="group" aria-label="Billing period">
+      <button type="button" data-pb="monthly" aria-pressed="true">Monthly</button>
+      <button type="button" data-pb="yearly" aria-pressed="false">Yearly</button>
+    </div>
+    <div class="pgrid">
+      <div class="pcard">
+        <h3>Free</h3>
+        <div class="pprice"><b>₹0</b><span>forever</span></div>
+        <p class="pnote">No card or UPI needed</p>
+        <ul><li>Meetings up to 30 minutes</li><li>1 whiteboard with 5 pages</li><li>Up to 5 meetings</li><li>Up to 5 secluded meetings</li></ul>
+        <button class="btn alt" type="button" id="plansFree">Continue free</button>
+      </div>
+      <div class="pcard hot">
+        <h3>Pro</h3>
+        <div class="pprice"><b data-pp="pro">₹149</b><span data-pu>/ month</span></div>
+        <p class="pnote" data-pn="pro">Billed monthly</p>
+        <ul><li>Meetings up to 2 hours</li><li>5 whiteboards with 20 pages</li><li>Up to 20 meetings</li><li>Up to 20 secluded meetings</li></ul>
+        <a class="btn" data-pl="pro" href="payment.html?plan=pro&billing=monthly" data-track="popup_pro">Choose Pro</a>
+      </div>
+      <div class="pcard">
+        <h3>Enterprise</h3>
+        <div class="pprice"><b data-pp="enterprise">₹399</b><span data-pu>/ month</span></div>
+        <p class="pnote" data-pn="enterprise">Billed monthly</p>
+        <ul><li>Unlimited meeting duration</li><li>Unlimited whiteboards and pages</li><li>Unlimited meetings</li><li>Unlimited secluded meetings</li></ul>
+        <a class="btn alt" data-pl="enterprise" href="payment.html?plan=enterprise&billing=monthly" data-track="popup_enterprise">Choose Enterprise</a>
+      </div>
+    </div>
+    <button class="pskip" id="plansSkip" type="button">Maybe later</button>
+  </div>
+</div>
+
 <script>
 const $ = id => document.getElementById(id);
 const clean = s => s.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-');
@@ -866,14 +929,56 @@ $('googleSignIn').onclick = signIn; $('heroGoogle').onclick = signIn; $('gateGoo
 if (/FBAN|FBAV|Instagram|WhatsApp|Line\/|Snapchat|Telegram|MicroMessenger|; wv\)/i.test(navigator.userAgent)) $('gInApp').hidden = false;
 $('copyLink').onclick = async () => { try { await navigator.clipboard.writeText(location.href); $('copyLink').textContent = 'Link copied'; } catch (e) { $('copyLink').textContent = location.href; } };
 const showForm = () => { $('gLoad').hidden = true; $('gForm').hidden = false; };
+
+/* ---------- Plans popup after sign-in ---------- */
+const PLANS = { pro: { monthly: 149, yearly: 999 }, enterprise: { monthly: 399, yearly: 1999 } };   // keep in sync with payment.html
+const money = n => '₹' + n.toLocaleString('en-IN');
+const pop = $('plansPop');
+let pBilling = 'monthly', lastFocus = null;
+function renderPop() {
+  const yr = pBilling === 'yearly';
+  for (const k in PLANS) {
+    const p = PLANS[k], off = p.monthly * 12 - p.yearly;
+    pop.querySelector('[data-pp="' + k + '"]').textContent = money(yr ? p.yearly : p.monthly);
+    pop.querySelector('[data-pn="' + k + '"]').textContent = yr ? '≈ ' + money(Math.round(p.yearly / 12)) + ' a month · save ' + money(off) : 'Billed monthly';
+    pop.querySelector('[data-pl="' + k + '"]').href = 'payment.html?plan=' + k + '&billing=' + pBilling;
+  }
+  pop.querySelectorAll('[data-pu]').forEach(e => e.textContent = yr ? '/ year' : '/ month');
+  pop.querySelectorAll('[data-pb]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pb === pBilling)));
+}
+function openPop() {
+  if (pop.classList.contains('open')) return;
+  lastFocus = document.activeElement; renderPop();
+  pop.classList.add('open'); document.body.style.overflow = 'hidden'; $('plansClose').focus();
+}
+function closePop() {
+  pop.classList.remove('open'); document.body.style.overflow = '';
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+pop.querySelectorAll('[data-pb]').forEach(b => b.onclick = () => { pBilling = b.dataset.pb; renderPop(); });
+$('plansClose').onclick = closePop; $('plansSkip').onclick = closePop; $('plansFree').onclick = () => { closePop(); location.href = 'dashboard.html'; };
+pop.addEventListener('click', e => { if (e.target === pop) closePop(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && pop.classList.contains('open')) closePop(); });
+/* Show once per browser session, and not for people who already pay. */
+async function maybeShowPlans() {
+  try { if (sessionStorage.getItem('pm_plans_seen')) return; sessionStorage.setItem('pm_plans_seen', '1'); } catch (e) {}
+  try {
+    const { getPlan } = await import('./plan.js');
+    const p = await getPlan();
+    if (p && p.plan && p.plan !== 'free') return;
+  } catch (e) {}                                                 // if the plan check fails, still show the popup
+  setTimeout(openPop, 600);
+}
+
 if (GATE) { inert(true); setTimeout(showForm, 6000); }          // if sign-in status is slow to load, still show the button
 onAuthStateChanged(auth, u => {
   const on = !!u && !u.isAnonymous && !!u.email;
   $('googleSignIn').hidden = on; $('heroGoogle').hidden = on;
   $('authIn').style.display = on ? 'flex' : 'none';
   if (on) $('hiName').textContent = 'Hi, ' + (u.displayName || u.email);
+  if (!on) { try { sessionStorage.removeItem('pm_plans_seen'); } catch (e) {} closePop(); }
   if (!GATE) return;
-  if (on) { root.classList.remove('gating'); inert(false); }
+  if (on) { root.classList.remove('gating'); inert(false); maybeShowPlans(); }
   else { root.classList.add('gating'); inert(true); showForm(); }
 });
 </script>
