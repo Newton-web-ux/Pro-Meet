@@ -401,6 +401,12 @@ html.gating body{overflow:hidden}
 #plansPop .pcard .btn{margin-top:auto;width:100%;justify-content:center}
 #plansPop .pskip{display:block;margin:16px auto 0;background:none;border:0;color:var(--mut);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
 @media(max-width:760px){#plansPop .pgrid{grid-template-columns:1fr}#plansPop .pbox{padding:30px 18px 20px}}
+/* Plans popup: default Pro offer + time-based "wall" mode */
+#plansPop .pcard.hot::before{content:"Recommended";align-self:flex-start;background:var(--acc);color:#fff;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 9px;border-radius:999px;margin-bottom:6px}
+#plansPop .pcta{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+#plansPop .pcta .btn{flex:1 1 220px;justify-content:center}
+#plansPop .pfine{color:var(--mut);font-size:12.5px;margin:10px 0 0;text-align:center}
+#plansPop.wall .pbox{box-shadow:0 0 0 1px var(--acc),0 30px 90px rgba(37,99,235,.35)}
 </style>
 <script>
 /* Sign-in gate: shown to everyone except search engines and link-preview bots, so SEO and shared-link previews keep working. */
@@ -702,7 +708,7 @@ src="https://www.facebook.com/tr?id=1180799787732516&ev=PageView&noscript=1"/></
   <div class="pbox">
     <button class="pclose" id="plansClose" type="button" aria-label="Close plans">&times;</button>
     <h2 id="plansTitle">Choose a plan that fits your meetings</h2>
-    <p class="psub">You are signed in. Start free, or upgrade for longer meetings and more whiteboards.</p>
+    <p class="psub" id="plansSub">You are signed in. Start free, or upgrade for longer meetings and more whiteboards.</p>
     <div class="pbill" role="group" aria-label="Billing period">
       <button type="button" data-pb="monthly" aria-pressed="true">Monthly</button>
       <button type="button" data-pb="yearly" aria-pressed="false">Yearly</button>
@@ -730,6 +736,11 @@ src="https://www.facebook.com/tr?id=1180799787732516&ev=PageView&noscript=1"/></
         <a class="btn alt" data-pl="enterprise" href="payment.html?plan=enterprise&billing=monthly" data-track="popup_enterprise">Choose Enterprise</a>
       </div>
     </div>
+    <div class="pcta">
+      <a class="btn lg" id="plansPay" href="payment.html?plan=pro&billing=monthly" data-track="paywall_pay">Pay ₹149 / month with UPI · Pro</a>
+      <button class="btn alt lg" type="button" id="plansFree2" data-track="paywall_free">Continue with Free</button>
+    </div>
+    <p class="pfine">Pay with GPay or any UPI app. Your plan is switched on after we verify the payment. The Free plan stays available.</p>
     <button class="pskip" id="plansSkip" type="button">Maybe later</button>
   </div>
 </div>
@@ -935,6 +946,11 @@ const PLANS = { pro: { monthly: 149, yearly: 999 }, enterprise: { monthly: 399, 
 const money = n => '₹' + n.toLocaleString('en-IN');
 const pop = $('plansPop');
 let pBilling = 'monthly', lastFocus = null;
+/* Offer settings. Pro monthly (149) is the default plan everywhere in this popup. */
+const DEFAULT_PLAN = 'pro';       // preselected plan for the big pay button
+const PAYWALL_AFTER_S = 120;      // seconds spent on this page (tab visible) before the Pro offer comes back
+const PAYWALL_REPEAT_S = 600;     // show it again this many seconds after it appeared; 0 = only once per session
+let popMode = 'login';            // 'login' = shown right after sign-in, 'wall' = shown after PAYWALL_AFTER_S seconds
 function renderPop() {
   const yr = pBilling === 'yearly';
   for (const k in PLANS) {
@@ -945,18 +961,56 @@ function renderPop() {
   }
   pop.querySelectorAll('[data-pu]').forEach(e => e.textContent = yr ? '/ year' : '/ month');
   pop.querySelectorAll('[data-pb]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pb === pBilling)));
+  const dp = PLANS[DEFAULT_PLAN], amt = yr ? dp.yearly : dp.monthly, per = yr ? '/ year' : '/ month';
+  const pay = $('plansPay');
+  pay.href = 'payment.html?plan=' + DEFAULT_PLAN + '&billing=' + pBilling;
+  pay.textContent = 'Pay ' + money(amt) + ' ' + per + ' with UPI · ' + DEFAULT_PLAN[0].toUpperCase() + DEFAULT_PLAN.slice(1);
+  const wall = popMode === 'wall';
+  $('plansTitle').textContent = wall ? 'Upgrade to Pro for ' + money(amt) + ' ' + per : 'Choose a plan that fits your meetings';
+  $('plansSub').textContent = wall
+    ? 'Pro gives you 2-hour meetings, 5 whiteboards and up to 20 meetings. The Free plan stays available.'
+    : 'You are signed in. Start free, or upgrade for longer meetings and more whiteboards.';
+  pop.classList.toggle('wall', wall);
 }
-function openPop() {
-  if (pop.classList.contains('open')) return;
-  lastFocus = document.activeElement; renderPop();
+function openPop(mode) {
+  mode = mode || 'login';
+  if (pop.classList.contains('open')) { if (mode === 'wall' && popMode !== 'wall') { popMode = 'wall'; renderPop(); } return; }
+  popMode = mode; lastFocus = document.activeElement; renderPop();
   pop.classList.add('open'); document.body.style.overflow = 'hidden'; $('plansClose').focus();
 }
 function closePop() {
   pop.classList.remove('open'); document.body.style.overflow = '';
   if (lastFocus && lastFocus.focus) lastFocus.focus();
 }
+
+/* ---------- Time-based Pro offer ----------
+ * Counts the seconds a signed-in FREE user keeps this page visible. At PAYWALL_AFTER_S the popup opens again in "wall" mode with Pro
+ * (₹149 / month) as the default. People on a paid plan, or with a payment already waiting for verification, are never asked.
+ * The counter survives a page refresh (sessionStorage) and is reset when the user signs out. */
+let pwTimer = null, pwSecs = 0, pwNext = PAYWALL_AFTER_S, pwBusy = false;
+const ssNum = (k, d) => { try { const v = sessionStorage.getItem(k); return v === null ? d : Number(v); } catch (e) { return d; } };
+const ssPut = (k, v) => { try { sessionStorage.setItem(k, String(v)); } catch (e) {} };
+function startPaywallTimer() {
+  if (pwTimer) return;
+  pwSecs = ssNum('pm_pw_secs', 0); pwNext = ssNum('pm_pw_next', PAYWALL_AFTER_S);
+  pwTimer = setInterval(async () => {
+    if (document.visibilityState !== 'visible') return;
+    ssPut('pm_pw_secs', ++pwSecs);
+    if (pwBusy || pwSecs < pwNext) return;                        // pwNext = Infinity means "never again"
+    pwBusy = true;
+    try {
+      const { getPlan } = await import('./plan.js');
+      const p = await getPlan();
+      if (!p || p.plan !== 'free') { pwNext = Infinity; ssPut('pm_pw_next', pwNext); stopPaywallTimer(); return; }   // paid user, or plan unknown: stay quiet
+      if (p.pending) { pwNext = pwSecs + 1800; ssPut('pm_pw_next', pwNext); return; }                              // payment waiting for verification: do not nag
+      pwNext = PAYWALL_REPEAT_S > 0 ? pwSecs + PAYWALL_REPEAT_S : Infinity; ssPut('pm_pw_next', pwNext);
+      openPop('wall');
+    } catch (e) {} finally { pwBusy = false; }
+  }, 1000);
+}
+function stopPaywallTimer() { clearInterval(pwTimer); pwTimer = null; }
 pop.querySelectorAll('[data-pb]').forEach(b => b.onclick = () => { pBilling = b.dataset.pb; renderPop(); });
-$('plansClose').onclick = closePop; $('plansSkip').onclick = closePop; $('plansFree').onclick = () => { closePop(); location.href = 'dashboard.html'; };
+$('plansClose').onclick = closePop; $('plansSkip').onclick = closePop; $('plansFree2').onclick = closePop; $('plansFree').onclick = () => { closePop(); location.href = 'dashboard.html'; };
 pop.addEventListener('click', e => { if (e.target === pop) closePop(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && pop.classList.contains('open')) closePop(); });
 /* Show once per browser session, and not for people who already pay. */
@@ -967,7 +1021,7 @@ async function maybeShowPlans() {
     const p = await getPlan();
     if (p && p.plan && p.plan !== 'free') return;
   } catch (e) {}                                                 // if the plan check fails, still show the popup
-  setTimeout(openPop, 600);
+  setTimeout(() => openPop('login'), 600);
 }
 
 if (GATE) { inert(true); setTimeout(showForm, 6000); }          // if sign-in status is slow to load, still show the button
@@ -976,7 +1030,8 @@ onAuthStateChanged(auth, u => {
   $('googleSignIn').hidden = on; $('heroGoogle').hidden = on;
   $('authIn').style.display = on ? 'flex' : 'none';
   if (on) $('hiName').textContent = 'Hi, ' + (u.displayName || u.email);
-  if (!on) { try { sessionStorage.removeItem('pm_plans_seen'); } catch (e) {} closePop(); }
+  if (!on) { try { ['pm_plans_seen', 'pm_pw_secs', 'pm_pw_next'].forEach(k => sessionStorage.removeItem(k)); } catch (e) {} closePop(); stopPaywallTimer(); }
+  else startPaywallTimer();
   if (!GATE) return;
   if (on) { root.classList.remove('gating'); inert(false); maybeShowPlans(); }
   else { root.classList.add('gating'); inert(true); showForm(); }
