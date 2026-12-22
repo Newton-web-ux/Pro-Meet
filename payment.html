@@ -61,7 +61,7 @@ document.addEventListener('click', function (e) {
 .banner.ok{border-color:rgba(34,197,94,.5);background:rgba(34,197,94,.08)}
 .banner.wait{border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.08)}
 
-.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:28px}
+.plans{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:28px}
 .plan{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px;display:flex;flex-direction:column;gap:6px;transition:border-color .15s}
 .plan.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 20px 50px rgba(59,130,246,.12)}
 .plan h2{font-size:20px;letter-spacing:-.01em}
@@ -121,14 +121,14 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:6px}
   <div class="wrap">
     <a class="logo" href="index.html" aria-label="Pro Meet home"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#logo"/></svg><span>Pro <em>Meet</em></span></a>
     <nav class="links" aria-label="Main"><a href="index.html#features">Features</a><a href="index.html#faq">FAQ</a><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a></nav>
-    <div class="nav-cta"><a class="btn alt" href="dashboard.html">Dashboard</a></div>
+    <div class="nav-cta"><a class="btn alt hidden" id="dash" href="dashboard.html">Go to dashboard</a></div>
   </div>
 </header>
 
 <main id="main">
   <section class="wrap top">
     <h1>Choose your plan</h1>
-    <p class="sub">Start free and upgrade when you need longer meetings and more whiteboards.</p>
+    <p class="sub">Pick a plan and pay with UPI to start using Pro Meet.</p>
     <div class="bill" role="group" aria-label="Billing period">
       <button type="button" data-b="monthly" aria-pressed="true">Monthly</button>
       <button type="button" data-b="yearly" aria-pressed="false">Yearly<small id="saveMax"></small></button>
@@ -138,20 +138,6 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:6px}
 
   <section class="wrap">
     <div class="plans">
-      <article class="plan" id="p-free">
-        <h2>Free</h2>
-        <p class="who">For trying Pro Meet with a small group.</p>
-        <div class="price"><b>₹0</b><span>forever</span></div>
-        <p class="sub2">No card or UPI needed</p>
-        <ul class="ticks">
-          <li>Meetings up to 30 minutes</li>
-          <li>1 whiteboard with 5 pages</li>
-          <li>Up to 5 meetings</li>
-          <li>Up to 5 secluded meetings</li>
-        </ul>
-        <a class="btn alt" id="b-free" href="dashboard.html">Continue free</a>
-      </article>
-
       <article class="plan sel" id="p-pro">
         <h2>Pro</h2>
         <p class="who">For regular meetings, classes and workshops.</p>
@@ -181,7 +167,7 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:6px}
       </article>
     </div>
 
-    <h2 class="co-h" id="checkout">Complete your upgrade</h2>
+    <h2 class="co-h" id="checkout">Complete your payment</h2>
     <div class="co">
       <div class="panel">
         <h3>Your order</h3>
@@ -288,10 +274,9 @@ function renderPlans() {
     $('p-' + k).classList.toggle('sel', plan === k);
     const b = $('b-' + k); b.textContent = (cur === k ? 'Extend ' : 'Choose ') + p.name;
   }
-  $('p-free').classList.remove('sel');
   $('saveMax').textContent = ' · save up to ' + best + '%';
   document.querySelectorAll('.bill button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.b === billing)));
-  const free = $('b-free'); free.textContent = cur === 'free' ? 'Your current plan' : 'Continue free';
+  $('dash').classList.toggle('hidden', !user || cur === 'free');
 }
 document.querySelectorAll('.bill button').forEach(b => b.onclick = () => { billing = b.dataset.b; renderAll(); });
 document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { plan = b.dataset.k; renderAll(); $('checkout').scrollIntoView({ behavior: 'smooth' }); });
@@ -320,7 +305,7 @@ async function drawQR() {
     if (!window.QRCode) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = QR_LIB; s.onload = res; s.onerror = rej; document.head.append(s); });
     if (qrDrawn !== text) return;
     box.textContent = ''; new QRCode(box, { text, width: 200, height: 200, colorDark: '#0b0e13', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
-  } catch { qrDrawn = ''; box.textContent = 'The QR code could not load. Pay to the UPI ID below instead.'; }
+  } catch { qrDrawn = ''; box.textContent = 'The QR code could not load. Use the UPI pay button on your phone, or reload the page.'; }
 }
 
 /* ---------- Account ---------- */
@@ -346,7 +331,9 @@ async function refreshStatus() {
     const j = await api({ action: 'plan' }); cur = j.plan || 'free';
     if (cur !== 'free') showBanner('✔ You are on ' + cap(cur) + ' (' + j.billing + '). Active until ' + dateOf(j.expires) + '.', 'ok');
     else if (j.pending) showBanner('⏳ Payment waiting for verification: ' + cap(j.pending.plan) + ' ' + j.pending.billing + ' · reference ' + j.pending.ref + '. Your plan switches on once we confirm it.', 'wait');
-    else showBanner('');
+    else showBanner(required ? 'Payment is required before you can continue. Choose a plan and pay below.' : '', 'wait');
+    if (cur !== 'free' && required) return location.replace('dashboard.html');          // approved: let them in
+    if (cur === 'free' && j.pending) setTimeout(refreshStatus, 30000);                  // keep checking while waiting
     if (cur !== 'free' && j.pending) showBanner($('banner').textContent + ' A newer payment is waiting for verification.', 'ok');
   } catch { /* status is optional; the page still works */ }
   renderAll();
@@ -382,6 +369,7 @@ function renderAll() { renderPlans(); renderCheckout(); }
 
 /* Links like payment.html?plan=enterprise&billing=yearly preselect a plan */
 const q = new URLSearchParams(location.search);
+const required = q.get('required') === '1';
 if (PLANS[q.get('plan')]) plan = q.get('plan');
 if (DAYS[q.get('billing')]) billing = q.get('billing');
 $('yr').textContent = new Date().getFullYear();
