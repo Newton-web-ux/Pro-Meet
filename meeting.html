@@ -130,6 +130,7 @@ style="display:none;visibility:hidden">
     <button class="ghost" id="gBtn">Sign in with Google (optional)</button>
     <button class="btn" id="joinBtn">Join meeting</button>
     <button class="ghost hidden" id="cancelWait">Cancel join request</button>
+    <a class="ghost hidden" id="payLink" href="payment.html">Choose a plan</a>
     <button class="ghost" id="newBtn">Generate a new room code</button>
     <div id="err"></div>
   </div>
@@ -242,7 +243,7 @@ $('joinBtn').onclick = async () => {
   const name = $('nameIn').value.trim() || 'Guest ' + Math.floor(Math.random() * 900 + 100);
   room = $('roomIn').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-');
   if (!room) return $('err').textContent = 'Enter a room code.';
-  $('joinBtn').disabled = true; $('err').textContent = '';
+  $('joinBtn').disabled = true; $('err').textContent = ''; $('payLink').classList.add('hidden');
   try {
     await setPersistence(auth, browserSessionPersistence);   // unique identity per tab
     const u = auth.currentUser && !auth.currentUser.isAnonymous ? auth.currentUser : (await signInAnonymously(auth)).user;
@@ -318,7 +319,10 @@ async function enter() {
      for 30 minutes. */
   metaRef = doc(db, 'rooms', room);
   try { meta = (await gs({ action: 'startRoom', room, name: me.name })).meta; }
-  catch (e) { throw Object.assign(new Error('Could not start the meeting (' + e.message + ').'), { limit: true }); }
+  catch (e) {
+    if (e.message === 'payment required') { $('payLink').classList.remove('hidden'); throw Object.assign(new Error('Starting a meeting needs a paid plan. Sign in with Google and choose a plan, or join a meeting that someone else has started.'), { limit: true }); }
+    throw Object.assign(new Error('Could not start the meeting (' + e.message + ').'), { limit: true });
+  }
   // If I'm the host, immediately ask the server to re-check my plan and raise the room's limits if
   // they were captured too low (e.g. my Google sign-in hadn't loaded yet when the room was created).
   if (meta.hostUid === me.uid) gs({ action: 'extendRoom', room }).then(j => { if (j && j.meta) meta = j.meta; }).catch(() => {});
