@@ -69,7 +69,17 @@ async function load(force) {
     const r = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'plan', token }) });
     const j = await r.json(); if (!j.ok) throw new Error(j.error || 'failed');
     return remember({ plan: j.plan, billing: j.billing, expires: j.expires, limits: { ...FREE, ...j.limits } }, u.uid);
-  } catch { return mem ? mem.p : free(); }
+  } catch { return mem ? mem.p : { ...free(), unknown: true }; }   // unknown: the server could not be reached
+}
+
+/* Sends a signed-in Google user without a paid plan to the payment page. Returns false when it redirects.
+   A failed lookup does not redirect, so paying users are not bounced by a network error. */
+export async function enforcePayment() {
+  if (!isG(await firstUser())) return true;
+  const p = await getPlan(true);
+  if (p.unknown || p.plan !== 'free') return true;
+  location.replace('payment.html?required=1');
+  return false;
 }
 
 /* Firebase ID token of the Google account, or null for guests. It is sent to the Apps Script
