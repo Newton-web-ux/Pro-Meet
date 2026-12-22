@@ -28,7 +28,9 @@ qp('track', 'ViewContent');
 <noscript><img height="1" width="1" style="display:none" src="https://q.quora.com/_/ad/2a1b4166ac3c44639e73ff0a55135e91/pixel?tag=ViewContent&noscript=1"/></noscript>
 <!-- End of Quora Pixel Code -->
 
+<script>document.documentElement.classList.add('chk');</script>
 <style>
+html.chk body{visibility:hidden}
 :root{--bg:#0f1217;--panel:#171c24;--line:#262d38;--txt:#e8ecf2;--mut:#8b96a8;--acc:#2d8cff;--red:#ef4444;--grn:#22c55e;--amb:#f59e0b}
 *{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
 body{font-family:Inter,system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh}
@@ -189,7 +191,7 @@ import { getAuth, signInAnonymously, onAuthStateChanged, GoogleAuthProvider, sig
 import { getFirestore, collection, doc, setDoc, getDocs, onSnapshot, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 import { SCRIPT_URL } from './meet-config.js';
-import { getPlan, allows, upgradeMsg } from './plan.js';
+import { getPlan, allows, upgradeMsg, enforcePayment } from './plan.js';
 import { track, deviceId } from './analytics.js';
 
 const app = initializeApp({
@@ -197,6 +199,15 @@ const app = initializeApp({
   storageBucket: "pro-meet-9e44e.firebasestorage.app", messagingSenderId: "360559567109", appId: "1:360559567109:web:0f9bd0d407db2a5365d76c"
 }, 'dash');
 const auth = getAuth(app), db = getFirestore(app);
+
+/* ---------- Payment gate: only signed-in Google users with an approved plan may use the dashboard ---------- */
+const reveal = () => document.documentElement.classList.remove('chk');
+setTimeout(reveal, 10000);                                    // the server enforces the rules too; never leave the page blank
+(async () => {
+  const u = await new Promise(res => { const off = onAuthStateChanged(auth, x => { if (x && x.isAnonymous) return; off(); res(x); }); setTimeout(() => res(auth.currentUser), 4000); });
+  if (!u || u.isAnonymous || !u.email) return location.replace('index.html');      // sign in first (index.html has the Google sign-in)
+  if (await enforcePayment()) reveal();                        // false = redirected to payment.html
+})();
 
 /* ---------- state (kept in this browser) ---------- */
 const $ = id => document.getElementById(id), K = 'pm_dash', GAP = 30 * 60000, MAXROOMS = 30;
@@ -276,7 +287,7 @@ onAuthStateChanged(auth, u => {
 });
 $('authBtn').onclick = async () => {
   if (auth.currentUser && !auth.currentUser.isAnonymous) { await signOut(auth); return; }
-  try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { toast('Sign-in failed: ' + (e.code || e.message)); }
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); await enforcePayment(); } catch (e) { toast('Sign-in failed: ' + (e.code || e.message)); }
 };
 /* Joins made from the meeting page are queued in localStorage by meet-sync.js */
 function mergeJoins() {
