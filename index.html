@@ -191,6 +191,7 @@ document.addEventListener('click', function (e) {
       "@type": "FAQPage",
       "@id": "https://pro-meet.co.in/#faq",
       "mainEntity": [
+        { "@type": "Question", "name": "Is there a free trial?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Sign in with Google to get Pro free for 7 days, with no payment details. It is one trial per account, for accounts that have not bought a plan before." } },
         {
           "@type": "Question",
           "name": "Do I need an account?",
@@ -414,7 +415,7 @@ src="https://www.facebook.com/tr?id=1180799787732516&ev=PageView&noscript=1"/></
     <h1 id="gTitle">Sign in to continue</h1>
     <div id="gLoad"><p>Checking your sign-in…</p></div>
     <div id="gForm" hidden>
-      <p>Sign in with your Google account to start or join Pro Meet meetings.</p>
+      <p>Sign in with your Google account to start or join Pro Meet meetings. New accounts get Pro free for 7 days.</p>
       <button class="btn lg" id="gateGoogle" type="button" data-track="gate_signin">Sign in with Google</button>
       <div class="gerr" id="gErr" role="alert"></div>
       <div class="gtip" id="gInApp" hidden>Google blocks sign-in inside this app. Open this page in Chrome or Safari: <button type="button" id="copyLink">Copy link</button></div>
@@ -443,14 +444,14 @@ src="https://www.facebook.com/tr?id=1180799787732516&ev=PageView&noscript=1"/></
         <div class="cta-row">
           <a class="btn lg" href="dashboard.html" data-track="hero_dashboard">Open dashboard</a>
           <button class="btn alt lg" id="instant" type="button" data-track="hero_instant">Start instant meeting</button>
-          <button class="btn alt lg" id="heroGoogle" type="button" data-track="hero_signin">Sign in with Google</button>
+          <button class="btn alt lg" id="heroGoogle" type="button" data-track="hero_signin">Start 7-day free trial</button>
         </div>
         <form class="join" id="joinForm">
           <label class="sr" for="code">Room code</label>
           <input id="code" placeholder="Have a room code? Enter it here" maxlength="40" autocomplete="off">
           <button class="btn alt" type="submit" data-track="hero_join">Join</button>
         </form>
-        <p class="fine">Best for small groups of up to 8 people. Chrome and Edge give the fullest experience; Firefox and Safari work too, with a few limits.</p>
+        <p class="fine">New here? Try Pro free for 7 days, no payment details needed. Best for small groups of up to 8 people. Chrome and Edge give the fullest experience; Firefox and Safari work too, with a few limits.</p>
       </div>
 
       <div class="mock" role="img" aria-label="Illustration of a Pro Meet call with four participants and the control bar">
@@ -609,6 +610,7 @@ src="https://www.facebook.com/tr?id=1180799787732516&ev=PageView&noscript=1"/></
     <div class="wrap">
       <div class="head"><h2 id="faq-title">Questions, answered.</h2></div>
       <div class="faq">
+        <details><summary data-track="faq_question">Is there a free trial?</summary><p>Yes. Sign in with Google to get Pro free for 7 days, with no payment details. It is one trial per account, for accounts that have not bought a plan before.</p></details>
         <details><summary data-track="faq_question">Do I need an account?</summary><p>No. Guests join with a name and a room code. Signing in with Google is optional and only syncs your room list, schedule and history across your devices.</p></details>
         <details><summary data-track="faq_question">How many people can join one room?</summary><p>Pro Meet connects every participant directly to every other participant, so quality is best with up to about 8 people. Larger rooms can work but use more bandwidth on each device.</p></details>
         <details><summary data-track="faq_question">Which browsers and devices work?</summary><p>Current Chrome and Edge give the fullest experience. Firefox and Safari work, but choosing a speaker is not available there and background effects can be slower. Phones and tablets work in their browsers.</p></details>
@@ -846,7 +848,19 @@ const pushSignup = () => {
   console.log('Pro Meet: Sign-up event sent', window.dataLayer);
 };
 /* Tells the backend about the signed-in user so they appear in the Users tab and the admin dashboard. */
-const record = async u => { try { const token = await u.getIdToken(); await fetch(GAS, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'plan', token, device: dev() }) }); } catch (e) {} };
+let planCall = null, planUid = '';
+const record = u => {
+  if (planCall && planUid === u.uid) return planCall;
+  planUid = u.uid;
+  return planCall = (async () => {
+    try {
+      const token = await u.getIdToken();
+      const r = await fetch(GAS, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'plan', token, device: dev() }),
+        signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
+      return await r.json();
+    } catch (e) { planCall = null; return null; }
+  })();
+};
 /* payment.html and the dashboard use the Firebase app named 'dash': copy the Google sign-in to it. */
 const share = async c => {
   try {
@@ -883,13 +897,18 @@ $('copyLink').onclick = async () => { try { await navigator.clipboard.writeText(
 const showForm = () => { $('gLoad').hidden = true; $('gForm').hidden = false; };
 
 /* ---------- Payment is required after sign-in ---------- */
-if (GATE) { inert(true); setTimeout(showForm, 6000); }          // if sign-in status is slow to load, still show the button
+if (GATE) { inert(true); setTimeout(showForm, 10000); }          // if sign-in status is slow to load, still show the button
 onAuthStateChanged(auth, async u => {
   const on = !!u && !u.isAnonymous && !!u.email;
   $('googleSignIn').hidden = on; $('heroGoogle').hidden = on;
   $('authIn').style.display = on ? 'flex' : 'none';
   if (on) $('hiName').textContent = 'Hi, ' + (u.displayName || u.email);
   if (on) {                                                      // the page stays locked until the plan is checked
+    const p = await record(u);                                   // starts the trial before the plan check
+    if (p && p.trial) {
+      const left = Math.max(1, Math.ceil((p.expires - Date.now()) / 864e5));
+      $('hiName').textContent = 'Hi, ' + (u.displayName || u.email) + ' (free trial: ' + left + (left === 1 ? ' day left)' : ' days left)');
+    }
     try { const { enforcePayment } = await import('./plan.js'); if (!(await enforcePayment())) return; } catch (e) {}
   }
   if (!GATE) return;
