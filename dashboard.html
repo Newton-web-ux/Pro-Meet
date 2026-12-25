@@ -30,7 +30,7 @@ qp('track', 'ViewContent');
 <noscript><img height="1" width="1" style="display:none" src="https://q.quora.com/_/ad/2a1b4166ac3c44639e73ff0a55135e91/pixel?tag=ViewContent&noscript=1"/></noscript>
 <!-- End of Quora Pixel Code -->
 
-<script>document.documentElement.classList.add('chk');</script>
+<script>document.documentElement.classList.add('chk');setTimeout(()=>document.documentElement.classList.remove('chk'),8000);</script>
 <style>
 html.chk body{visibility:hidden}
 :root{--bg:#0f1217;--panel:#171c24;--line:#262d38;--txt:#e8ecf2;--mut:#8b96a8;--acc:#2d8cff;--red:#ef4444;--grn:#22c55e;--amb:#f59e0b}
@@ -188,8 +188,8 @@ style="display:none;visibility:hidden">
 <div id="toast"></div>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInAnonymously, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut, updateCurrentUser } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, doc, setDoc, getDocs, onSnapshot, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 import { SCRIPT_URL } from './meet-config.js';
@@ -201,14 +201,27 @@ const app = initializeApp({
   storageBucket: "pro-meet-9e44e.firebasestorage.app", messagingSenderId: "360559567109", appId: "1:360559567109:web:0f9bd0d407db2a5365d76c"
 }, 'dash');
 const auth = getAuth(app), db = getFirestore(app);
+const mainAuth = getAuth(getApps().find(a => a.name === '[DEFAULT]') || initializeApp(app.options));
 
-/* ---------- Payment gate: only signed-in Google users with an approved plan may use the dashboard ---------- */
+/* ---------- Gate: signed-in Google users with a paid plan or free trial ---------- */
 const reveal = () => document.documentElement.classList.remove('chk');
-setTimeout(reveal, 10000);                                    // the server enforces the rules too; never leave the page blank
+let TRIAL = 0;
 (async () => {
-  const u = await new Promise(res => { const off = onAuthStateChanged(auth, x => { if (x && x.isAnonymous) return; off(); res(x); }); setTimeout(() => res(auth.currentUser), 4000); });
-  if (!u || u.isAnonymous || !u.email) return location.replace('index.html');      // sign in first (index.html has the Google sign-in)
-  if (await enforcePayment()) reveal();                        // false = redirected to payment.html
+  try {
+    await Promise.all([mainAuth.authStateReady(), auth.authStateReady()]);
+    const m = mainAuth.currentUser;
+    if (m && !m.isAnonymous && m.email && (!auth.currentUser || auth.currentUser.isAnonymous)) await updateCurrentUser(auth, m);
+  } catch (e) { console.error(e); }
+  const u = auth.currentUser;
+  if (!u || u.isAnonymous || !u.email) return location.replace('index.html');
+  try {                                   // starts or reads the free trial
+    const r = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ action: 'plan', token: await u.getIdToken() }), signal: AbortSignal.timeout(6000) });
+    const p = await r.json();
+    if (p.trial) TRIAL = Math.max(1, Math.ceil((p.expires - Date.now()) / 864e5));
+  } catch (e) { console.error(e); }
+  try { if (await enforcePayment()) reveal(); }
+  catch (e) { console.error(e); reveal(); }
 })();
 
 /* ---------- state (kept in this browser) ---------- */
@@ -271,7 +284,7 @@ onAuthStateChanged(auth, u => {
   $('authBtn').textContent = g ? 'Sign out' : 'Sign in with Google';
   $('sub').textContent = g ? 'Your rooms and schedule sync to your Google account on every device.' : 'Sign in with Google to sync your rooms and schedule across devices.';
   unsubU?.(); unsubU = null; uref = null;
-  if (!u) { if (wasG) { S = { name: '', rooms: [], sched: [], hist: [] }; try { localStorage.removeItem(K); } catch {} render(); } wasG = false; signInAnonymously(auth).catch(() => { $('ctxt').textContent = 'Live status unavailable (enable Anonymous sign-in)'; }); return; }
+  if (!u) { if (wasG) { S = { name: '', rooms: [], sched: [], hist: [] }; try { localStorage.removeItem(K); } catch {} render(); } wasG = false; return; }
   if (g) {
     wasG = true; uref = doc(db, 'users', u.uid);
     unsubU = onSnapshot(uref, snap => {
@@ -288,7 +301,7 @@ onAuthStateChanged(auth, u => {
   syncSubs(); reloadFiles(); refreshPlan(true);
 });
 $('authBtn').onclick = async () => {
-  if (auth.currentUser && !auth.currentUser.isAnonymous) { await signOut(auth); return; }
+  if (auth.currentUser && !auth.currentUser.isAnonymous) { await signOut(mainAuth); await signOut(auth); location.replace('index.html'); return; }
   try { await signInWithPopup(auth, new GoogleAuthProvider()); await enforcePayment(); } catch (e) { toast('Sign-in failed: ' + (e.code || e.message)); }
 };
 /* Joins made from the meeting page are queued in localStorage by meet-sync.js */
@@ -512,6 +525,7 @@ function render() {
   $('dte').textContent = new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   $('nxt').textContent = up[0] ? 'Next: ' + up[0].title + ' · ' + (up[0].start <= now ? 'in progress' : 'in ' + fmtIn(up[0].start - now)) : 'No upcoming meetings';
   $('planTag').textContent = PLAN.plan === 'free' ? '⭐ Free plan · Upgrade' : '⭐ ' + PLAN.plan[0].toUpperCase() + PLAN.plan.slice(1) + ' plan';
+  if (TRIAL) $('planTag').textContent = '⭐ Pro trial · ' + TRIAL + (TRIAL === 1 ? ' day left' : ' days left');
   $('roomsCap').textContent = S.rooms.length + (PLAN.limits.meetings == null ? '' : ' / ' + PLAN.limits.meetings) + ' rooms';
   [...$('sDur').options].forEach(o => o.disabled = PLAN.limits.meetingMin != null && +o.value > PLAN.limits.meetingMin);
 
