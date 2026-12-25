@@ -418,7 +418,7 @@ src="https://www.facebook.com/tr?id=1180799787732516&ev=PageView&noscript=1"/></
     <div id="gLoad"><p>Checking your sign-in…</p></div>
     <div id="gForm" hidden>
       <p>Sign in with your Google account to start or join Pro Meet meetings. New accounts get Pro free for 7 days.</p>
-      <button class="btn lg" id="gateGoogle" type="button" data-track="gate_signin">Sign in with Google</button>
+     <button class="btn lg" id="gateGoogle" type="button" data-track="gate_signin">Start free trial with Google</button>
       <div class="gerr" id="gErr" role="alert"></div>
       <div class="gtip" id="gInApp" hidden>Google blocks sign-in inside this app. Open this page in Chrome or Safari: <button type="button" id="copyLink">Copy link</button></div>
       <p class="gfine">We only use your Google name and email. <a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms</a></p>
@@ -837,19 +837,9 @@ const GATE = root.classList.contains('gating');                  // false for se
 const dev = () => { try { return localStorage.getItem('pm_dev') || ''; } catch (e) { return ''; } };
 const inert = on => document.querySelectorAll('header.nav,main,footer.foot').forEach(e => { e.inert = on; });
 const gerr = t => { $('gErr').textContent = t || ''; };
-/* GTM: fires once for each brand-new account created via Google sign-in */
-const pushSignup = () => {
-  window.dataLayer = window.dataLayer || [];
+const pushSignup = () => { window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: 'pro_meet_signup' }); };
 
-  console.log('Pro Meet: Sending sign-up event to GTM');
-
-  window.dataLayer.push({
-    event: 'pro_meet_signup'
-  });
-
-  console.log('Pro Meet: Sign-up event sent', window.dataLayer);
-};
-/* Tells the backend about the signed-in user so they appear in the Users tab and the admin dashboard. */
+/* Asks the backend for the plan. This also starts the free trial. */
 let planCall = null, planUid = '';
 const record = u => {
   if (planCall && planUid === u.uid) return planCall;
@@ -863,53 +853,57 @@ const record = u => {
     } catch (e) { planCall = null; return null; }
   })();
 };
-/* payment.html and the dashboard use the Firebase app named 'dash': copy the Google sign-in to it. */
-const share = async c => {
-  try {
-    const dash = getApps().find(a => a.name === 'dash') || initializeApp(app.options, 'dash');
-    await signInWithCredential(getAuth(dash), GoogleAuthProvider.credentialFromResult(c));
-  } catch (e) {}
+
+/* payment.html and the dashboard use the Firebase app named 'dash'. */
+const dashAuth = () => getAuth(getApps().find(a => a.name === 'dash') || initializeApp(app.options, 'dash'));
+const share = async c => { try { await signInWithCredential(dashAuth(), GoogleAuthProvider.credentialFromResult(c)); } catch (e) {} };
+
+const afterSignIn = async (c, openDash) => {
+  await share(c);
+  if (getAdditionalUserInfo(c)?.isNewUser) pushSignup();
+  track('login');
+  await record(c.user);
+  if (openDash) location.href = 'dashboard.html';
 };
-async function signIn() {
+async function signIn(openDash) {
   gerr('');
   const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
-  try {
-    const c = await signInWithPopup(auth, p);
-    await share(c);
-    if (getAdditionalUserInfo(c)?.isNewUser) pushSignup();
-    track('login');
-    record(c.user);
-  }
+  try { await afterSignIn(await signInWithPopup(auth, p), openDash); }
   catch (e) {
-    if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') return signInWithRedirect(auth, p);
+    if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') {
+      try { if (openDash) sessionStorage.setItem('pm_go', '1'); } catch (x) {}
+      return signInWithRedirect(auth, p);
+    }
     if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') gerr('Google sign-in failed (' + (e.code || e.message) + '). Please try again.');
   }
 }
 getRedirectResult(auth).then(async c => {
-  if (c && c.user) {
-    await share(c);
-    if (getAdditionalUserInfo(c)?.isNewUser) pushSignup();
-    track('login');
-    record(c.user);
-  }
+  if (!c || !c.user) return;
+  let go = false;
+  try { go = sessionStorage.getItem('pm_go') === '1'; sessionStorage.removeItem('pm_go'); } catch (x) {}
+  await afterSignIn(c, go);
 }).catch(e => gerr('Google sign-in failed (' + (e.code || e.message) + ').'));
-$('googleSignIn').onclick = signIn; $('heroGoogle').onclick = signIn; $('gateGoogle').onclick = signIn; $('navSignOut').onclick = () => signOut(auth);
+
+$('googleSignIn').onclick = () => signIn(false);
+$('heroGoogle').onclick = $('gateGoogle').onclick = () => signIn(true);
+$('navSignOut').onclick = async () => { try { await signOut(dashAuth()); } catch (e) {} await signOut(auth); };
 if (/FBAN|FBAV|Instagram|WhatsApp|Line\/|Snapchat|Telegram|MicroMessenger|; wv\)/i.test(navigator.userAgent)) $('gInApp').hidden = false;
 $('copyLink').onclick = async () => { try { await navigator.clipboard.writeText(location.href); $('copyLink').textContent = 'Link copied'; } catch (e) { $('copyLink').textContent = location.href; } };
 const showForm = () => { $('gLoad').hidden = true; $('gForm').hidden = false; };
 
-/* ---------- Payment is required after sign-in ---------- */
-if (GATE) { inert(true); setTimeout(showForm, 10000); }          // if sign-in status is slow to load, still show the button
+/* ---------- Payment or trial is required after sign-in ---------- */
+if (GATE) { inert(true); setTimeout(showForm, 10000); }
 onAuthStateChanged(auth, async u => {
   const on = !!u && !u.isAnonymous && !!u.email;
   $('googleSignIn').hidden = on; $('heroGoogle').hidden = on;
   $('authIn').style.display = on ? 'flex' : 'none';
-  if (on) $('hiName').textContent = 'Hi, ' + (u.displayName || u.email);
-  if (on) {                                                      // the page stays locked until the plan is checked
-    const p = await record(u);                                   // starts the trial before the plan check
+  if (on) {
+    const hi = 'Hi, ' + (u.displayName || u.email);
+    $('hiName').textContent = hi;
+    const p = await record(u);
     if (p && p.trial) {
       const left = Math.max(1, Math.ceil((p.expires - Date.now()) / 864e5));
-      $('hiName').textContent = 'Hi, ' + (u.displayName || u.email) + ' (free trial: ' + left + (left === 1 ? ' day left)' : ' days left)');
+      $('hiName').textContent = hi + ' (free trial: ' + left + (left === 1 ? ' day left)' : ' days left)');
     }
     try { const { enforcePayment } = await import('./plan.js'); if (!(await enforcePayment())) return; } catch (e) {}
   }
