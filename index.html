@@ -191,6 +191,7 @@ document.addEventListener('click', function (e) {
       "@type": "FAQPage",
       "@id": "https://pro-meet.co.in/#faq",
       "mainEntity": [
+        { "@type": "Question", "name": "Is there a short-term plan?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The 7-Day Pass costs ₹49 as a one-time payment and gives you Pro features for 7 days. It does not renew automatically." } },
         { "@type": "Question", "name": "Is there a free trial?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Sign in with Google to get Pro free for 7 days, with no payment details. It is one trial per account, for accounts that have not bought a plan before." } },
         {
           "@type": "Question",
@@ -463,6 +464,7 @@ src="https://www.facebook.com/tr?id=1180799787732516&ev=PageView&noscript=1"/></
           <button class="btn alt" type="submit" data-track="hero_join">Join</button>
         </form>
         <p class="fine">New here? Try Pro free for 7 days, no payment details needed. Best for small groups of up to 8 people. Chrome and Edge give the fullest experience; Firefox and Safari work too, with a few limits.</p>
+        <p class="fine">Need it for just a week? <a href="payment.html?billing=weekly" data-track="hero_weekly">Get the 7-Day Pass for ₹49</a>.</p>
       </div>
 
       <div class="mock" role="img" aria-label="Illustration of a Pro Meet call with four participants and the control bar">
@@ -659,6 +661,7 @@ src="https://www.facebook.com/tr?id=1180799787732516&ev=PageView&noscript=1"/></
     <div class="wrap">
       <div class="head"><h2 id="faq-title">Questions, answered.</h2></div>
       <div class="faq">
+        <details><summary data-track="faq_question">Is there a short-term plan?</summary><p>Yes. The 7-Day Pass costs ₹49 as a one-time payment and gives you Pro features for 7 days. It does not renew automatically. <a href="payment.html?billing=weekly" data-track="faq_weekly">See the 7-Day Pass</a>.</p></details>
         <details><summary data-track="faq_question">Is there a free trial?</summary><p>Yes. Sign in with Google to get Pro free for 7 days, with no payment details. It is one trial per account, for accounts that have not bought a plan before.</p></details>
         <details><summary data-track="faq_question">Do I need an account?</summary><p>No. Guests join with a name and a room code. Signing in with Google is optional and only syncs your room list, schedule and history across your devices.</p></details>
         <details><summary data-track="faq_question">How many people can join one room?</summary><p>Pro Meet connects every participant directly to every other participant, so quality is best with up to about 8 people. Larger rooms can work but use more bandwidth on each device.</p></details>
@@ -790,7 +793,7 @@ for (let i = 0; i < 24; i++) {                                   // decorative m
 <script>
 /* Comments & Help form: posts to the Pro Meet backend (action "feedback"); stored in the "Comments and Helps" sheet tab. */
 (function () {
-  const GAS = 'https://script.google.com/macros/s/AKfycbwF6mX9JSxpjQcSKP_I05Ah9HGvV-Htx0oNrJotlZafWJLQ_nN6N6o2zHildq6PdY-rAA/exec';
+  const GAS = 'https://script.google.com/macros/s/AKfycbwetX6CPRNkXWtzQb9wSEnF0LlqpBkdQJXNrXZPcZy48eJM4S7gerWwRVuFU3_hgzITXA/exec';
   const f = document.getElementById('helpForm'); if (!f) return;
   const g = id => document.getElementById(id), st = g('hStatus'), btn = g('hSend');
   const say = (t, c) => { st.textContent = t; st.className = 'help-msg ' + (c || ''); };
