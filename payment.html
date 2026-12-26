@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plans and payment · Pro Meet</title>
-<meta name="description" content="Choose a Pro Meet plan and pay with GPay or any UPI app.">
+<meta name="description" content="Choose a Pro Meet plan, including a ₹49 7-day pass, and pay with GPay or any UPI app.">
 <meta name="theme-color" content="#0f1217">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%232563eb'/%3E%3Crect x='8' y='12.5' width='16' height='15' rx='4' fill='%23fff'/%3E%3Cpath d='M26.5 18 32.5 14v12l-6-4z' fill='%23fff'/%3E%3C/svg%3E">
 
@@ -61,7 +61,7 @@ document.addEventListener('click', function (e) {
 .banner.ok{border-color:rgba(34,197,94,.5);background:rgba(34,197,94,.08)}
 .banner.wait{border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.08)}
 
-.plans{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:28px}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:28px}
 .plan{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px;display:flex;flex-direction:column;gap:6px;transition:border-color .15s}
 .plan.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 20px 50px rgba(59,130,246,.12)}
 .plan h2{font-size:20px;letter-spacing:-.01em}
@@ -138,6 +138,20 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:6px}
 
   <section class="wrap">
     <div class="plans">
+      <article class="plan" id="p-weekly">
+        <h2>7-Day Pass</h2>
+        <p class="who">For a short course, an event or a busy week.</p>
+        <div class="price"><b id="pr-weekly">₹49</b><span>/ 7 days</span></div>
+        <p class="sub2">One-time payment · no auto-renewal</p>
+        <ul class="ticks">
+          <li>Meetings up to 2 hours</li>
+          <li>5 whiteboards with 20 pages</li>
+          <li>Up to 20 meetings</li>
+          <li>Up to 20 secluded meetings</li>
+        </ul>
+        <button class="btn" id="b-weekly" data-k="weekly" type="button">Get 7-Day Pass</button>
+      </article>
+
       <article class="plan sel" id="p-pro">
         <h2>Pro</h2>
         <p class="who">For regular meetings, classes and workshops.</p>
@@ -231,8 +245,8 @@ import { SCRIPT_URL } from './meet-config.js';
 
 /* ================= CONFIG ================= */
 const CFG = { upiId: 'banerjeearnab.live@oksbi', payee: 'Pro Meet' };      // upiId is only embedded in the QR / UPI link below, never shown as text; payee is what the user's UPI app and this page display
-const PLANS = { pro: { name: 'Pro', monthly: 149, yearly: 999 }, enterprise: { name: 'Enterprise', monthly: 399, yearly: 1999 } };
-const DAYS = { monthly: 30, yearly: 365 };                                           // keep in sync with DAYS in the Apps Script
+const PLANS = { pro: { name: 'Pro', weekly: 49, monthly: 149, yearly: 999 }, enterprise: { name: 'Enterprise', monthly: 399, yearly: 1999 } };
+const DAYS = { weekly: 7, monthly: 30, yearly: 365 };                                // keep in sync with DAYS in the Apps Script
 const QR_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
 
 /* Same Firebase app name as the dashboard ('dash'), so a Google sign-in there carries over to this page. */
@@ -255,7 +269,7 @@ const ERR = {
   'bad plan': 'Pick a plan and billing period first.'
 };
 
-let plan = 'pro', billing = 'monthly', user = null, authReady = false, cur = 'free', busy = false, qrDrawn = '';
+let pick = 'pro', period = 'monthly', plan = 'pro', billing = 'monthly', user = null, authReady = false, cur = 'free', busy = false, qrDrawn = '';
 const ref = (() => {                                              // short code that links this payment to this page visit
   let r = ''; try { r = sessionStorage.getItem('pm_ref') || ''; } catch {}
   if (!r) { r = 'PM' + Math.random().toString(36).slice(2, 8).toUpperCase(); try { sessionStorage.setItem('pm_ref', r); } catch {} }
@@ -263,23 +277,34 @@ const ref = (() => {                                              // short code 
 })();
 
 /* ---------- Plans and billing toggle ---------- */
+/* pick = the selected card, period = the Monthly / Yearly toggle. The 7-Day Pass is sold as plan 'pro' with billing 'weekly'. */
+function choose(k) {
+  pick = k;
+  plan = k === 'weekly' ? 'pro' : k;
+  billing = k === 'weekly' ? 'weekly' : period;
+}
+const planName = () => billing === 'weekly' ? '7-Day Pass' : PLANS[plan].name;
+const billName = b => b === 'weekly' ? '7-day pass' : b;
 function renderPlans() {
   let best = 0;
   for (const k in PLANS) {
-    const p = PLANS[k], yr = billing === 'yearly', off = p.monthly * 12 - p.yearly;
+    const p = PLANS[k], yr = period === 'yearly', off = p.monthly * 12 - p.yearly;
     best = Math.max(best, Math.round(off / (p.monthly * 12) * 100));
     $('pr-' + k).textContent = money(yr ? p.yearly : p.monthly);
     $('pu-' + k).textContent = yr ? '/ year' : '/ month';
     $('ps-' + k).textContent = yr ? '≈ ' + money(Math.round(p.yearly / 12)) + ' a month · save ' + money(off) : 'Billed monthly';
-    $('p-' + k).classList.toggle('sel', plan === k);
+    $('p-' + k).classList.toggle('sel', pick === k);
     const b = $('b-' + k); b.textContent = (cur === k ? 'Extend ' : 'Choose ') + p.name;
   }
+  $('p-weekly').classList.toggle('sel', pick === 'weekly');
+  $('pr-weekly').textContent = money(PLANS.pro.weekly);
+  $('b-weekly').textContent = cur === 'pro' ? 'Add 7 days' : 'Get 7-Day Pass';
   $('saveMax').textContent = ' · save up to ' + best + '%';
-  document.querySelectorAll('.bill button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.b === billing)));
+  document.querySelectorAll('.bill button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.b === period)));
   $('dash').classList.toggle('hidden', !user || cur === 'free');
 }
-document.querySelectorAll('.bill button').forEach(b => b.onclick = () => { billing = b.dataset.b; renderAll(); });
-document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { plan = b.dataset.k; renderAll(); $('checkout').scrollIntoView({ behavior: 'smooth' }); });
+document.querySelectorAll('.bill button').forEach(b => b.onclick = () => { period = b.dataset.b; choose(pick === 'weekly' ? 'pro' : pick); renderAll(); });
+document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { choose(b.dataset.k); renderAll(); $('checkout').scrollIntoView({ behavior: 'smooth' }); });
 
 /* ---------- Checkout panel ---------- */
 const amount = () => PLANS[plan][billing];
@@ -287,7 +312,7 @@ const note = () => 'ProMeet ' + ref + ' ' + (plan === 'pro' ? 'Pro' : 'Ent') + '
 const upiUrl = () => 'upi://pay?pa=' + CFG.upiId + '&pn=' + encodeURIComponent(CFG.payee) + '&am=' + amount() + '&cu=INR&tn=' + encodeURIComponent(note());
 
 function renderCheckout() {
-  $('o-plan').textContent = PLANS[plan].name; $('o-bill').textContent = cap(billing); $('o-days').textContent = DAYS[billing] + ' days';
+  $('o-plan').textContent = planName(); $('o-bill').textContent = billing === 'weekly' ? 'One-time' : cap(billing); $('o-days').textContent = DAYS[billing] + ' days';
   $('o-total').textContent = $('p-amt').textContent = money(amount());
   $('o-acc').textContent = user ? user.email : authReady ? 'Not signed in' : 'Checking…';
   $('p-name').textContent = CFG.payee; $('refNote').textContent = note();
@@ -329,8 +354,8 @@ async function refreshStatus() {
   if (!ready() || !user) return;
   try {
     const j = await api({ action: 'plan' }); cur = j.plan || 'free';
-    if (cur !== 'free') showBanner('✔ You are on ' + cap(cur) + ' (' + j.billing + '). Active until ' + dateOf(j.expires) + '.', 'ok');
-    else if (j.pending) showBanner('⏳ Payment waiting for verification: ' + cap(j.pending.plan) + ' ' + j.pending.billing + ' · reference ' + j.pending.ref + '. Your plan switches on once we confirm it.', 'wait');
+    if (cur !== 'free') showBanner('✔ You are on ' + cap(cur) + ' (' + billName(j.billing) + '). Active until ' + dateOf(j.expires) + '.', 'ok');
+    else if (j.pending) showBanner('⏳ Payment waiting for verification: ' + cap(j.pending.plan) + ' ' + billName(j.pending.billing) + ' · reference ' + j.pending.ref + '. Your plan switches on once we confirm it.', 'wait');
     else showBanner(required ? 'Payment is required before you can continue. Choose a plan and pay below.' : '', 'wait');
     if (cur !== 'free' && required) return location.replace('dashboard.html');          // approved: let them in
     if (cur === 'free' && j.pending) setTimeout(refreshStatus, 30000);                  // keep checking while waiting
@@ -367,11 +392,12 @@ $('submit').onclick = async () => {
 
 function renderAll() { renderPlans(); renderCheckout(); }
 
-/* Links like payment.html?plan=enterprise&billing=yearly preselect a plan */
+/* Links like payment.html?plan=enterprise&billing=yearly or payment.html?billing=weekly preselect a plan */
 const q = new URLSearchParams(location.search);
 const required = q.get('required') === '1';
-if (PLANS[q.get('plan')]) plan = q.get('plan');
-if (DAYS[q.get('billing')]) billing = q.get('billing');
+const qp_ = q.get('plan'), qb = q.get('billing');
+if (qb === 'monthly' || qb === 'yearly') period = qb;
+choose((qb === 'weekly' && qp_ !== 'enterprise') || qp_ === 'weekly' ? 'weekly' : qp_ === 'enterprise' ? 'enterprise' : 'pro');
 $('yr').textContent = new Date().getFullYear();
 renderAll();
 </script>
