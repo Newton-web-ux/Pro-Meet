@@ -192,7 +192,7 @@ document.addEventListener('click', function (e) {
       "@id": "https://pro-meet.co.in/#faq",
       "mainEntity": [
         { "@type": "Question", "name": "Is there a short-term plan?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The 7-Day Pass costs ₹49 as a one-time payment and gives you Pro features for 7 days. It does not renew automatically." } },
-        { "@type": "Question", "name": "Is there a free trial?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Sign in with Google to get Pro free for 7 days, with no payment details. It is one trial per account, for accounts that have not bought a plan before." } },
+        { "@type": "Question", "name": "Is there a free trial?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Sign in with Google to get Pro free for 3 days, with no payment details. It is one trial per account, for accounts that have not bought a plan before." } },
         {
           "@type": "Question",
           "name": "Do I need an account?",
@@ -427,7 +427,7 @@ src="https://www.facebook.com/tr?id=1180799787732516&ev=PageView&noscript=1"/></
     <h1 id="gTitle">Sign in to continue</h1>
     <div id="gLoad"><p>Checking your sign-in…</p></div>
     <div id="gForm" hidden>
-      <p>Sign in with your Google account to start or join Pro Meet meetings. New accounts get Pro free for 7 days.</p>
+      <p>Sign in with your Google account to start or join Pro Meet meetings. New accounts get Pro free for 3 days.</p>
      <button class="btn lg" id="gateGoogle" type="button" data-track="gate_signin">Start free trial with Google</button>
       <div class="gerr" id="gErr" role="alert"></div>
       <div class="gtip" id="gInApp" hidden>Google blocks sign-in inside this app. Open this page in Chrome or Safari: <button type="button" id="copyLink">Copy link</button></div>
@@ -456,14 +456,14 @@ src="https://www.facebook.com/tr?id=1180799787732516&ev=PageView&noscript=1"/></
         <div class="cta-row">
           <a class="btn lg" href="dashboard.html" data-track="hero_dashboard">Open dashboard</a>
           <button class="btn alt lg" id="instant" type="button" data-track="hero_instant">Start instant meeting</button>
-          <button class="btn alt lg" id="heroGoogle" type="button" data-track="hero_signin">Start 7-day free trial</button>
+          <button class="btn alt lg" id="heroGoogle" type="button" data-track="hero_signin">Start 3-day free trial</button>
         </div>
         <form class="join" id="joinForm">
           <label class="sr" for="code">Room code</label>
           <input id="code" placeholder="Have a room code? Enter it here" maxlength="40" autocomplete="off">
           <button class="btn alt" type="submit" data-track="hero_join">Join</button>
         </form>
-        <p class="fine">New here? Try Pro free for 7 days, no payment details needed. Best for small groups of up to 8 people. Chrome and Edge give the fullest experience; Firefox and Safari work too, with a few limits.</p>
+        <p class="fine">New here? Try Pro free for 3 days, no payment details needed. Best for small groups of up to 8 people. Chrome and Edge give the fullest experience; Firefox and Safari work too, with a few limits.</p>
         <p class="fine">Need it for just a week? <a href="payment.html?billing=weekly" data-track="hero_weekly">Get the 7-Day Pass for ₹49</a>.</p>
       </div>
 
@@ -662,7 +662,7 @@ src="https://www.facebook.com/tr?id=1180799787732516&ev=PageView&noscript=1"/></
       <div class="head"><h2 id="faq-title">Questions, answered.</h2></div>
       <div class="faq">
         <details><summary data-track="faq_question">Is there a short-term plan?</summary><p>Yes. The 7-Day Pass costs ₹49 as a one-time payment and gives you Pro features for 7 days. It does not renew automatically. <a href="payment.html?billing=weekly" data-track="faq_weekly">See the 7-Day Pass</a>.</p></details>
-        <details><summary data-track="faq_question">Is there a free trial?</summary><p>Yes. Sign in with Google to get Pro free for 7 days, with no payment details. It is one trial per account, for accounts that have not bought a plan before.</p></details>
+        <details><summary data-track="faq_question">Is there a free trial?</summary><p>Yes. Sign in with Google to get Pro free for 3 days, with no payment details. It is one trial per account, for accounts that have not bought a plan before.</p></details>
         <details><summary data-track="faq_question">Do I need an account?</summary><p>No. Guests join with a name and a room code. Signing in with Google is optional and only syncs your room list, schedule and history across your devices.</p></details>
         <details><summary data-track="faq_question">How many people can join one room?</summary><p>Pro Meet connects every participant directly to every other participant, so quality is best with up to about 8 people. Larger rooms can work but use more bandwidth on each device.</p></details>
         <details><summary data-track="faq_question">Which browsers and devices work?</summary><p>Current Chrome and Edge give the fullest experience. Firefox and Safari work, but choosing a speaker is not available there and background effects can be slower. Phones and tablets work in their browsers.</p></details>
@@ -793,7 +793,7 @@ for (let i = 0; i < 24; i++) {                                   // decorative m
 <script>
 /* Comments & Help form: posts to the Pro Meet backend (action "feedback"); stored in the "Comments and Helps" sheet tab. */
 (function () {
-  const GAS = 'https://script.google.com/macros/s/AKfycbwetX6CPRNkXWtzQb9wSEnF0LlqpBkdQJXNrXZPcZy48eJM4S7gerWwRVuFU3_hgzITXA/exec';
+  const GAS = 'https://script.google.com/macros/s/AKfycbwwTzv5qcTjORRA4TfGZNjJW-F7DfS5Oz4tGLqxCjO71Da7N1xIazts323ROctANXucVQ/exec';
   const f = document.getElementById('helpForm'); if (!f) return;
   const g = id => document.getElementById(id), st = g('hStatus'), btn = g('hSend');
   const say = (t, c) => { st.textContent = t; st.className = 'help-msg ' + (c || ''); };
