@@ -76,7 +76,7 @@ document.addEventListener('click', function (e) {
 <meta name="application-name" content="Pro Meet">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="format-detection" content="telephone=no">
-<meta name="keywords" content="online video meeting, video conferencing app, video conferencing with whiteboard, online whiteboard meeting, virtual classroom, online class platform, online teaching app, screen sharing, browser video call, no download video meeting, online interview, remote team meetings, meeting notes, video meeting app India, Pro Meet">
+<meta name="keywords" content="online video meeting, video conferencing app, video conferencing with whiteboard, online whiteboard meeting, virtual classroom, online class platform, online teaching app, screen sharing, browser video call, no download video meeting, online interview, remote team meetings, meeting notes, video meeting app India, Zoom alternative, Google Meet alternative, Microsoft Teams alternative, Pro Meet">
 
 <!-- Canonical and language targeting -->
 <link rel="canonical" href="https://pro-meet.co.in/">
@@ -192,6 +192,7 @@ document.addEventListener('click', function (e) {
       "@type": "FAQPage",
       "@id": "https://pro-meet.co.in/#faq",
       "mainEntity": [
+        {"@type": "Question", "name": "Is Pro Meet an alternative to Zoom, Google Meet or Microsoft Teams?", "acceptedAnswer": {"@type": "Answer", "text": "It can be for small groups of up to about 8 people who want video, a whiteboard and shared notes in the browser. For large meetings or webinars, choose a platform built for that size."}},
         {"@type": "Question", "name": "Can I use Pro Meet for online classes?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, for small classes and tutoring. You get a live whiteboard, screen sharing, raise hand, chat and file sharing. Quality is best with up to about 8 people."}},
         {"@type": "Question", "name": "Do I need to download an app for video meetings?", "acceptedAnswer": {"@type": "Answer", "text": "No. Pro Meet runs in a web browser on computers, phones and tablets. Installing it as an app is optional."}},
         {"@type": "Question", "name": "Does Pro Meet have screen sharing and a whiteboard?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. You can share a window or your whole screen, and draw together on a whiteboard with pen, shapes, text and up to 30 pages."}},
@@ -245,7 +246,7 @@ document.addEventListener('click', function (e) {
 
 <script>
 // Old invite links looked like index.html#room-code. Send those to the meeting; keep section anchors on this page.
-if (/^#.+/.test(location.hash) && !/^#(features|uses|how|trust|blog|faq|help|top)$/.test(location.hash)) location.replace('meeting.html' + location.hash);
+if (/^#.+/.test(location.hash) && !/^#(features|uses|alternative|how|trust|blog|faq|help|top)$/.test(location.hash)) location.replace('meeting.html' + location.hash);
 </script>
 <link rel="stylesheet" href="site.css">
 <style>
@@ -601,6 +602,19 @@ src="https://www.facebook.com/tr?id=1180799787732516&ev=PageView&noscript=1"/></
     </div>
   </section>
 
+  <section class="sec" id="alternative" aria-labelledby="alt-title">
+    <div class="wrap">
+      <div class="head"><h2 id="alt-title">Looking for a Zoom, Google Meet or Microsoft Teams alternative?</h2><p>Pro Meet is a lighter option for small groups that want a meeting and a whiteboard in one browser tab. For large meetings or webinars, a bigger platform is the better choice.</p></div>
+      <ul class="ticks">
+        <li>Runs in your web browser, with nothing to download</li>
+        <li>Whiteboard, shared notes, chat and file sharing in the same room</li>
+        <li>Best with up to about 8 people</li>
+        <li>3-day free trial, then paid plans, including a ₹49 7-Day Pass</li>
+      </ul>
+      <p class="foot-note">Read our <a href="/blog/best-zoom-alternatives-2027/" data-track="alt_blog">guide to Zoom alternatives</a>. Zoom, Google Meet and Microsoft Teams are trademarks of their respective owners. Pro Meet is not affiliated with them.</p>
+    </div>
+  </section>
+
   <section class="sec" id="how" aria-labelledby="how-title">
     <div class="wrap">
       <div class="head"><h2 id="how-title">From link to meeting in three steps.</h2></div>
@@ -679,6 +693,7 @@ src="https://www.facebook.com/tr?id=1180799787732516&ev=PageView&noscript=1"/></
     <div class="wrap">
       <div class="head"><h2 id="faq-title">Questions, answered.</h2></div>
       <div class="faq">
+        <details><summary data-track="faq_question">Is Pro Meet an alternative to Zoom, Google Meet or Microsoft Teams?</summary><p>It can be for small groups of up to about 8 people who want video, a whiteboard and shared notes in the browser. For large meetings or webinars, choose a platform built for that size.</p></details>
         <details><summary data-track="faq_question">Can I use Pro Meet for online classes?</summary><p>Yes, for small classes and tutoring. You get a live whiteboard, screen sharing, raise hand, chat and file sharing. Quality is best with up to about 8 people.</p></details>
         <details><summary data-track="faq_question">Do I need to download an app for video meetings?</summary><p>No. Pro Meet runs in a web browser on computers, phones and tablets. Installing it as an app is optional.</p></details>
         <details><summary data-track="faq_question">Does Pro Meet have screen sharing and a whiteboard?</summary><p>Yes. You can share a window or your whole screen, and draw together on a whiteboard with pen, shapes, text and up to 30 pages.</p></details>
