@@ -12,9 +12,11 @@ main{max-width:1000px;margin:0 auto;padding:28px 18px 60px}
 h1{font-size:1.6rem}h2{font-size:1.1rem;margin-bottom:8px}.mut{color:#9aa6b8}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
 .card{background:#171c24;border:1px solid #262d38;border-radius:14px;padding:18px;margin-top:20px}
-button,input,select{font:inherit;border-radius:9px;padding:9px 14px;border:1px solid #262d38;background:#0f1217;color:#e8ecf2}
+button,input,select{font:inherit;border-radius:9px;padding:9px 14px;border:1px solid #262d38;background:#0f1217;color:#e8ecf2;color-scheme:dark}
 button{background:#2563eb;border:0;cursor:pointer}button.alt{background:#2c3544}button:disabled{opacity:.5}
 input{flex:1;min-width:220px}
+label{display:flex;flex-direction:column;gap:4px;flex:1;min-width:220px;color:#9aa6b8;font-size:13px}
+label input,label select{font-size:15px;min-width:0;width:100%}
 .wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;margin-top:10px;min-width:640px}
 th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #262d38;vertical-align:top}
 th{color:#9aa6b8;font-weight:600;font-size:13px}
@@ -32,6 +34,27 @@ iframe{width:100%;height:60vh;border:0;background:#fff;border-radius:8px;margin-
 <div class="bar"><button id="in">Sign in with Google</button><button id="out" class="alt" hidden>Sign out</button></div>
 <p id="msg" role="status"></p>
 <div id="panel" hidden>
+  <form class="card" id="custom">
+    <h2>Send an email to any address</h2>
+    <p class="mut">Sent from promeet2026@gmail.com. This only sends the email; it does not start a trial or approve a payment.</p>
+    <div class="bar">
+      <label>Email type<select id="kind">
+        <option value="welcome">Welcome to free trial</option>
+        <option value="ending">Free trial ending reminder</option>
+        <option value="approved">Payment approved</option>
+      </select></label>
+      <label>Recipient<input id="to" type="email" required placeholder="user@example.com"></label>
+      <label id="planBox" hidden>Plan<select id="plan">
+        <option value="pro:weekly">7-Day Pass</option>
+        <option value="pro:monthly" selected>Pro monthly</option>
+        <option value="pro:yearly">Pro yearly</option>
+        <option value="enterprise:monthly">Enterprise monthly</option>
+        <option value="enterprise:yearly">Enterprise yearly</option>
+      </select></label>
+      <label><span id="endsLabel">Trial ends (blank = 3 days from now)</span><input id="ends" type="datetime-local"></label>
+    </div>
+    <div class="bar"><button>Send email</button></div>
+  </form>
   <form class="card" id="welcome">
     <h2>Send a missed welcome email</h2>
     <p class="mut">For a user whose free trial is still running.</p>
@@ -53,11 +76,11 @@ iframe{width:100%;height:60vh;border:0;background:#fff;border-radius:8px;margin-
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-const GAS = 'https://script.google.com/macros/s/AKfycbxih-stnTLY_hSd5qLwT7TiswQdWAVZROgnx06yRYOc-fhBx4jOLC2IWMYG4WZZKZyWvQ/exec';
+const GAS = 'https://script.google.com/macros/s/AKfycbxGZPh3yK9Qp4HU1JBBh4EnHtxw2OfiPqTspH3wFWIRTnQkR-82hE0ck1K34UdPbACn-w/exec';
 const auth = getAuth(initializeApp({ apiKey: "AIzaSyD66Xgj2uhcBOzYhwTuAcn5_wxLxDMkCeA", authDomain: "pro-meet-9e44e.firebaseapp.com", projectId: "pro-meet-9e44e", appId: "1:360559567109:web:0f9bd0d407db2a5365d76c" }));
 const $ = id => document.getElementById(id);
 let items = [], quota = 0;
-const say = t => { $('msg').textContent = t || ''; };
+const say = t => { $('msg').textContent = t || ''; if (t) $('msg').scrollIntoView({ block: 'nearest' }); };
 
 async function call(action, data) {
   const token = await auth.currentUser.getIdToken();
@@ -94,6 +117,25 @@ function draw() {
     return tr;
   }));
 }
+$('kind').onchange = () => {
+  const k = $('kind').value;
+  $('planBox').hidden = k !== 'approved';
+  $('endsLabel').textContent = k === 'welcome' ? 'Trial ends (blank = 3 days from now)'
+    : k === 'ending' ? 'Trial ends (blank = 24 hours from now)' : 'Plan valid until (blank = full plan length)';
+  $('ends').value = '';
+};
+$('custom').onsubmit = async e => {
+  e.preventDefault();
+  const b = e.target.querySelector('button'), email = $('to').value.trim(), kind = $('kind').value;
+  const [plan, billing] = $('plan').value.split(':');
+  if (!confirm('Send "' + $('kind').selectedOptions[0].text + '" to ' + email + '?')) return;
+  b.disabled = true; say('Sending...');
+  try {
+    await call('adminMailCustom', { kind, email, plan, billing, ends: $('ends').value ? new Date($('ends').value).getTime() : 0 });
+    await load(); say('Email sent to ' + email + '.'); $('to').value = '';
+  } catch (x) { await load(); say('Not sent: ' + x.message); }
+  b.disabled = false;
+};
 $('welcome').onsubmit = async e => {
   e.preventDefault();
   const b = e.target.querySelector('button'), email = $('email').value.trim();
