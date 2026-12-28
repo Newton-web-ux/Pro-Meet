@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Mail admin | Pro Meet</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0f1217;color:#e8ecf2;font:15px/1.5 system-ui,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:1.6rem}h2{font-size:1.1rem;margin-bottom:8px}.mut{color:#9aa6b8}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.card{background:#171c24;border:1px solid #262d38;border-radius:14px;padding:18px;margin-top:20px}
+button,input,select{font:inherit;border-radius:9px;padding:9px 14px;border:1px solid #262d38;background:#0f1217;color:#e8ecf2}
+button{background:#2563eb;border:0;cursor:pointer}button.alt{background:#2c3544}button:disabled{opacity:.5}
+input{flex:1;min-width:220px}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;margin-top:10px;min-width:640px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #262d38;vertical-align:top}
+th{color:#9aa6b8;font-weight:600;font-size:13px}
+.sent{color:#22c55e}.failed{color:#ef4444}.skipped{color:#f59e0b}
+#msg{min-height:24px;margin-top:12px}
+dialog{width:min(640px,94vw);border:0;border-radius:14px;padding:12px;background:#171c24;margin:auto}
+iframe{width:100%;height:60vh;border:0;background:#fff;border-radius:8px;margin-top:10px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Pro Meet mail admin</h1>
+<p class="mut" id="who">Sign in with your admin Google account.</p>
+<div class="bar"><button id="in">Sign in with Google</button><button id="out" class="alt" hidden>Sign out</button></div>
+<p id="msg" role="status"></p>
+<div id="panel" hidden>
+  <form class="card" id="welcome">
+    <h2>Send a missed welcome email</h2>
+    <p class="mut">For a user whose free trial is still running.</p>
+    <div class="bar"><input id="email" type="email" required placeholder="user@example.com" aria-label="User email"><button>Send welcome</button></div>
+  </form>
+  <div class="card">
+    <h2>Sent emails</h2>
+    <p class="mut" id="summary"></p>
+    <div class="bar">
+      <input id="search" placeholder="Search by email or subject" aria-label="Search">
+      <select id="filter" aria-label="Status"><option value="">All</option><option>sent</option><option>failed</option><option>skipped</option></select>
+      <button id="refresh" class="alt" type="button">Refresh</button>
+    </div>
+    <div class="wrap"><table><thead><tr><th>Time</th><th>To</th><th>Subject</th><th>Status</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+  </div>
+</div>
+<dialog id="view"><button id="close" class="alt">Close</button><iframe id="frame" sandbox title="Email preview"></iframe></dialog>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+const GAS = 'https://script.google.com/macros/s/AKfycbxih-stnTLY_hSd5qLwT7TiswQdWAVZROgnx06yRYOc-fhBx4jOLC2IWMYG4WZZKZyWvQ/exec';
+const auth = getAuth(initializeApp({ apiKey: "AIzaSyD66Xgj2uhcBOzYhwTuAcn5_wxLxDMkCeA", authDomain: "pro-meet-9e44e.firebaseapp.com", projectId: "pro-meet-9e44e", appId: "1:360559567109:web:0f9bd0d407db2a5365d76c" }));
+const $ = id => document.getElementById(id);
+let items = [], quota = 0;
+const say = t => { $('msg').textContent = t || ''; };
+
+async function call(action, data) {
+  const token = await auth.currentUser.getIdToken();
+  const r = await fetch(GAS, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...data, action, token }) });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || 'request failed');
+  return j;
+}
+async function load() {
+  say('Loading...');
+  try {
+    const j = await call('adminMails');
+    items = j.items; quota = j.quota;
+    $('panel').hidden = false; say(''); draw();
+  } catch (e) { $('panel').hidden = true; say(e.message === 'not admin' ? 'This account is not an admin.' : 'Could not load: ' + e.message); }
+}
+function cell(text, cls) { const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; return td; }
+function button(label, fn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'alt'; b.textContent = label; b.onclick = () => fn(b); return b; }
+function draw() {
+  const q = $('search').value.toLowerCase(), f = $('filter').value;
+  const list = items.filter(x => (!f || x.status === f) && (x.to + ' ' + x.subject).toLowerCase().includes(q));
+  $('summary').textContent = list.length + ' of the latest ' + items.length + ' emails. About ' + quota + ' recipients left today.';
+  $('rows').replaceChildren(...list.map(x => {
+    const tr = document.createElement('tr'), act = document.createElement('td');
+    const status = cell(x.status + (x.error ? ': ' + x.error : ''), x.status);
+    if (x.html) act.append(button('View', () => { $('frame').srcdoc = x.html; $('view').showModal(); }), ' ',
+      button('Resend', async b => {
+        if (!confirm('Send "' + x.subject + '" to ' + x.to + ' again?')) return;
+        b.disabled = true;
+        try { await call('adminMailResend', { row: x.row, to: x.to }); await load(); say('Email sent again.'); }
+        catch (e) { say('Not sent: ' + e.message); b.disabled = false; }
+      }));
+    tr.append(cell(new Date(x.t).toLocaleString('en-IN')), cell(x.to), cell(x.subject), status, act);
+    return tr;
+  }));
+}
+$('welcome').onsubmit = async e => {
+  e.preventDefault();
+  const b = e.target.querySelector('button'), email = $('email').value.trim();
+  b.disabled = true; say('Sending...');
+  try { await call('adminMailWelcome', { email }); await load(); say('Welcome email sent to ' + email + '.'); $('email').value = ''; }
+  catch (x) { await load(); say('Not sent: ' + x.message); }
+  b.disabled = false;
+};
+$('search').oninput = $('filter').onchange = draw;
+$('refresh').onclick = load;
+$('close').onclick = () => $('view').close();
+$('in').onclick = async () => {
+  const provider = new GoogleAuthProvider(); provider.setCustomParameters({ prompt: 'select_account' });
+  try { await signInWithPopup(auth, provider); } catch (e) { say('Sign-in failed: ' + (e.code || e.message)); }
+};
+$('out').onclick = () => signOut(auth);
+onAuthStateChanged(auth, u => {
+  const on = !!u && !u.isAnonymous;
+  $('in').hidden = on; $('out').hidden = !on;
+  $('who').textContent = on ? 'Signed in as ' + u.email : 'Sign in with your admin Google account.';
+  if (on) load(); else { $('panel').hidden = true; items = []; say(''); }
+});
+</script>
+</body>
+</html>
